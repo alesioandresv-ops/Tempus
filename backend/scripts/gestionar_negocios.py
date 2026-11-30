@@ -69,18 +69,21 @@ def _url_de_la_base() -> str | None:
 
         DATABASE_MIGRATION_URL="..." python scripts/gestionar_negocios.py
     """
-    de_entorno = os.environ.get("DATABASE_MIGRATION_URL")
-    if de_entorno:
-        return de_entorno
-
-    from app.core.config import get_settings
+    from app.core.config import get_settings, url_de_conexion
 
     ajustes = get_settings()
+    de_entorno = os.environ.get("DATABASE_MIGRATION_URL")
+    if de_entorno:
+        return url_de_conexion(de_entorno, exigir_tls=ajustes.database_ssl)
+
     url = ajustes.sqlalchemy_url(for_migrations=True)
     if url:
         return url
 
-    return os.environ.get("DATABASE_URL") or ajustes.sqlalchemy_url(for_migrations=False)
+    de_entorno_app = os.environ.get("DATABASE_URL")
+    if de_entorno_app:
+        return url_de_conexion(de_entorno_app, exigir_tls=ajustes.database_ssl)
+    return ajustes.sqlalchemy_url(for_migrations=False)
 
 
 async def _listar(conn, *, slug: str | None, todos: bool) -> None:

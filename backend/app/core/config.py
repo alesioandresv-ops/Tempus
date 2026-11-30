@@ -37,6 +37,67 @@ PLACEHOLDER_SECRETS: frozenset[str] = frozenset(
 )
 
 
+#: Parametros de conexion que entiende libpq pero **no** asyncpg. Neon los incluye
+#: en la cadena que se copia del panel (`channel_binding=require`); si llegaran
+#: como kwargs, `asyncpg.connect()` los rechazaria con `TypeError`, igual que
+#: `sslmode`. Se descartan: asyncpg no tiene con que cumplirlos.
+PARAMETROS_SOLO_LIBPQ: frozenset[str] = frozenset({"channel_binding"})
+
+#: Esquemas que los proveedores (Neon, Render, Supabase) entregan **sin driver**.
+#: SQLAlchemy resuelve esos al driver sincronico por defecto (psycopg2), y el
+#: engine async de la app no arranca con el.
+ESQUEMAS_SIN_DRIVER: tuple[str, ...] = ("postgresql://", "postgres://")
+
+
+def url_de_conexion(url: str, *, exigir_tls: bool) -> str:
+    """Deja la URL como la necesita el engine async, venga como venga.
+
+    Las dos correcciones son por el mismo motivo: la cadena que se copia del
+    panel de un proveedor no esta escrita para SQLAlchemy + asyncpg.
+
+    1. `postgresql://` (y el alias viejo `postgres://`, el de Render/Heroku)
+       pasa a `postgresql+asyncpg://`. Sin driver explicito, SQLAlchemy carga
+       psycopg2 y el engine async falla con "The asyncio extension requires an
+       async driver to be used", un error que no menciona la URL.
+    2. `sslmode=...` (parametro de libpq, lo que usa `psql`) pasa a `ssl=...`
+       (parametro de asyncpg). SQLAlchemy descompone la query en kwargs y
+       `asyncpg.connect()` rechaza `sslmode` con `TypeError`. Por la misma
+       razon se descartan los parametros que solo existen en libpq, como
+       `channel_binding`.
+
+    Con `exigir_tls` se agrega `ssl=require` si la URL no pide TLS de ninguna
+    forma. La traduccion de `sslmode` **no** depende de eso: es corregir un
+    nombre invalido, no una decision de seguridad.
+
+    Solo se mira la query. Buscar `ssl=` en toda la URL confundiria una
+    contrasena que contenga ese texto con un parametro ya presente.
+    """
+    for esquema in ESQUEMAS_SIN_DRIVER:
+        if url.startswith(esquema):
+            url = "postgresql+asyncpg://" + url[len(esquema) :]
+            break
+
+    base, _, query = url.partition("?")
+    if not base:
+        return url
+
+    parametros: list[str] = []
+    for parametro in (p for p in query.split("&") if p):
+        nombre = parametro.partition("=")[0]
+        if nombre in PARAMETROS_SOLO_LIBPQ:
+            continue
+        if nombre == "sslmode":
+            parametro = "ssl" + parametro[len("sslmode") :]
+        parametros.append(parametro)
+
+    if exigir_tls and not any(p.startswith("ssl=") for p in parametros):
+        parametros.append("ssl=require")
+
+    # Se reconstruye la query en vez de concatenar: si la URL ya traia
+    # parametros hay que usar `&` y no `?`, y el resto queda intacto.
+    return f"{base}?{'&'.join(parametros)}" if parametros else base
+
+
 class Environment(StrEnum):
     """Entorno de ejecucion."""
 
@@ -712,20 +773,19 @@ class Settings(BaseSettings):
         return frozenset(key.lower() for key in self.log_redact_keys)
 
     def sqlalchemy_url(self, *, for_migrations: bool = False) -> str:
-        """URL para el engine, con el SSL aplicado.
+        """URL para el engine, con el driver y el TLS normalizados.
 
         `for_migrations` elige entre el rol con DDL y el rol de la app. Nunca se
         conectan por el mismo: el rol de migraciones tiene DDL, y usarlo para
         servir requests anularia la separacion de permisos.
+
+        Se normaliza aca y no en cada consumidor para que la app, las migraciones
+        y los scripts no puedan divergir: `migrations/env.py` lee la variable de
+        entorno directamente, y una URL con `sslmode` funciona en un lado y
+        revienta en el otro.
         """
         url = self.database_migration_url if for_migrations else self.database_url
-        if not self.database_ssl or "sslmode" in url:
-            return url
-        # `?` y no siempre `?`: una URL que ya trae parametros usa `&`. Poner `?`
-        # sobre una URL con query deja el resto de la query pegada al valor del
-        # parametro, y el error aparece como "sslmode sin valor" lejos de la causa.
-        separator = "&" if "?" in url else "?"
-        return f"{url}{separator}sslmode=require"
+        return url_de_conexion(url, exigir_tls=self.database_ssl)
 
 
 @lru_cache(maxsize=1)

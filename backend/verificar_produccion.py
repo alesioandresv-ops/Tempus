@@ -33,6 +33,14 @@ async def main() -> int:
         print("Falta DATABASE_MIGRATION_URL o DATABASE_URL.")
         return 2
 
+    # Misma normalizacion que la app y las migraciones: la URL del entorno puede
+    # venir como la da el proveedor (`postgresql://` + `sslmode`), y este script
+    # tambien corre contra la base de produccion. No se usa `get_settings()` a
+    # proposito: este script no deberia exigir el resto de las variables.
+    from app.core.config import url_de_conexion
+
+    url = url_de_conexion(url, exigir_tls=False)
+
     motor = create_async_engine(url, poolclass=None)
     try:
         async with motor.begin() as conn:

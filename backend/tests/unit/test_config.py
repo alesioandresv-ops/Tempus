@@ -391,6 +391,113 @@ class TestRangos:
             _settings(media_max_upload_bytes=10)
 
 
+class TestUrlDeBaseDeDatos:
+    """La URL se normaliza a lo que el engine async puede usar.
+
+    Dos cosas que la cadena de un proveedor no trae bien y que se arreglan aca:
+    el driver (`postgresql://` sin `+asyncpg` carga psycopg2) y el nombre del
+    parametro de TLS (`sslmode` es de libpq; asyncpg solo entiende `ssl`).
+    """
+
+    def test_sin_ssl_devuelve_la_url_tal_cual(self) -> None:
+        assert _settings().sqlalchemy_url() == BASE["database_url"]
+
+    def test_agrega_el_driver_async_cuando_falta(self) -> None:
+        """Pegar la cadena de Neon tal cual no puede terminar en psycopg2."""
+        url = "postgresql://neondb_owner:pw@ep-xxx.us-west-2.aws.neon.tech/tempus"
+        assert _settings(database_url=url).sqlalchemy_url() == (
+            "postgresql+asyncpg://neondb_owner:pw@ep-xxx.us-west-2.aws.neon.tech/tempus"
+        )
+
+    def test_entiende_el_alias_postgres_de_render_y_heroku(self) -> None:
+        url = "postgres://u:p@host:5432/db"
+        assert (
+            _settings(database_url=url).sqlalchemy_url() == "postgresql+asyncpg://u:p@host:5432/db"
+        )
+
+    def test_no_toca_un_driver_explicito(self) -> None:
+        """Si alguien eligio el driver, la decision se respeta."""
+        url = "postgresql+psycopg://u:p@host:5432/db"
+        assert _settings(database_url=url).sqlalchemy_url() == url
+
+    def test_agrega_ssl_require_y_nunca_sslmode(self) -> None:
+        url = _settings(database_ssl=True).sqlalchemy_url()
+        assert url == f"{BASE['database_url']}?ssl=require"
+        assert "sslmode" not in url
+
+    def test_no_duplica_si_la_url_ya_trae_el_parametro(self) -> None:
+        url = "postgresql+asyncpg://tempus_app:pw@localhost:5432/tempus?ssl=require"
+        assert _settings(database_ssl=True, database_url=url).sqlalchemy_url() == url
+
+    def test_traduce_sslmode_al_parametro_de_asyncpg(self) -> None:
+        """La URL que devuelve Neon trae `sslmode`; se traduce, no se rechaza."""
+        url = "postgresql+asyncpg://tempus_app:pw@localhost:5432/tempus?sslmode=verify-full"
+        assert _settings(database_ssl=True, database_url=url).sqlalchemy_url() == (
+            "postgresql+asyncpg://tempus_app:pw@localhost:5432/tempus?ssl=verify-full"
+        )
+
+    def test_traduce_sslmode_aunque_database_ssl_este_apagado(self) -> None:
+        """`sslmode` es un nombre invalido para asyncpg, no una decision de TLS."""
+        url = "postgresql+asyncpg://tempus_app:pw@localhost:5432/tempus?sslmode=require"
+        esperada = "postgresql+asyncpg://tempus_app:pw@localhost:5432/tempus?ssl=require"
+        assert _settings(database_url=url).sqlalchemy_url() == esperada
+
+    def test_descarta_parametros_que_asyncpg_no_entiende(self) -> None:
+        """La cadena que copia Neon trae `channel_binding`, que asyncpg no acepta."""
+        url = (
+            "postgresql+asyncpg://tempus_app:pw@localhost:5432/tempus"
+            "?sslmode=require&channel_binding=require"
+        )
+        assert _settings(database_url=url).sqlalchemy_url() == (
+            "postgresql+asyncpg://tempus_app:pw@localhost:5432/tempus?ssl=require"
+        )
+
+    def test_usa_ampersand_cuando_ya_hay_query(self) -> None:
+        url = "postgresql+asyncpg://tempus_app:pw@localhost:5432/tempus?application_name=tempus"
+        assert (
+            _settings(database_ssl=True, database_url=url).sqlalchemy_url() == f"{url}&ssl=require"
+        )
+
+    def test_no_confunde_una_contrasena_con_un_parametro(self) -> None:
+        """`ssl=` dentro de la contrasena no es un parametro de la query."""
+        url = "postgresql+asyncpg://tempus_app:pwssl=require@localhost:5432/tempus"
+        assert (
+            _settings(database_ssl=True, database_url=url).sqlalchemy_url() == f"{url}?ssl=require"
+        )
+
+    def test_migraciones_usan_el_rol_de_ddl(self) -> None:
+        url = _settings(database_ssl=True).sqlalchemy_url(for_migrations=True)
+        assert url == f"{BASE['database_migration_url']}?ssl=require"
+
+    def test_asyncpg_recibe_ssl_y_no_sslmode(self) -> None:
+        """El caso que ningun test cubria y que rompio el deploy."""
+        from sqlalchemy.dialects.postgresql.asyncpg import PGDialect_asyncpg
+        from sqlalchemy.engine.url import make_url
+
+        url = _settings(database_ssl=True).sqlalchemy_url()
+        _, opciones = PGDialect_asyncpg().create_connect_args(make_url(url))
+
+        assert opciones["ssl"] == "require"
+        assert "sslmode" not in opciones
+
+    def test_la_cadena_de_neon_completa_queda_usable_por_asyncpg(self) -> None:
+        """La URL que se copia del panel, sin editarla, llega bien al driver."""
+        from sqlalchemy.dialects.postgresql.asyncpg import PGDialect_asyncpg
+        from sqlalchemy.engine.url import make_url
+
+        neon = (
+            "postgresql://neondb_owner:pw@ep-xxx.us-west-2.aws.neon.tech/tempus"
+            "?sslmode=require&channel_binding=require"
+        )
+        preparada = _settings(database_url=neon).sqlalchemy_url()
+        _, opciones = PGDialect_asyncpg().create_connect_args(make_url(preparada))
+
+        assert preparada.startswith("postgresql+asyncpg://")
+        assert opciones["ssl"] == "require"
+        assert "sslmode" not in opciones
+        assert "channel_binding" not in opciones
+
+
 class TestEnvExample:
     """`.env.example` no puede quedarse viejo en silencio.
 

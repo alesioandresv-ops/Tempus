@@ -37,7 +37,7 @@ from alembic import context
 from sqlalchemy import Connection, pool, text
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
-from app.core.config import get_settings
+from app.core.config import get_settings, url_de_conexion
 from app.db.base import Base
 
 # Los modelos se importan para que queden registrados en `Base.metadata`. Sin
@@ -62,13 +62,18 @@ target_metadata = Base.metadata
 
 
 def get_url() -> str:
-    """URL del rol con DDL, con el SSL de la configuracion aplicado."""
+    """URL del rol con DDL, con el driver y el TLS normalizados."""
     import os
 
+    settings = get_settings()
     url = os.getenv("DATABASE_MIGRATION_URL") or os.getenv("DATABASE_URL")
     if url:
-        return url
-    settings = get_settings()
+        # La URL del shell no pasa por `Settings`, asi que la normalizacion hay que
+        # hacerla aca. Sin esto, la app conecta con TLS y las migraciones no: el
+        # sintoma es el deploy que falla en `alembic upgrade head` con
+        # "SSL/TLS required" mientras la API arrancaria bien. Lo mismo con una URL
+        # sin driver: `alembic upgrade` cargaria psycopg2 y moriria.
+        return url_de_conexion(url, exigir_tls=settings.database_ssl)
     if not settings.database_migration_url:
         raise RuntimeError(
             "DATABASE_MIGRATION_URL no esta definido. Las migraciones necesitan el rol "
