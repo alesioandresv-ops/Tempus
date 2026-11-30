@@ -48,6 +48,14 @@ PARAMETROS_SOLO_LIBPQ: frozenset[str] = frozenset({"channel_binding"})
 #: engine async de la app no arranca con el.
 ESQUEMAS_SIN_DRIVER: tuple[str, ...] = ("postgresql://", "postgres://")
 
+#: Valores de `ssl`/`sslmode` que **no** exigen TLS (`prefer` lo intenta y sigue
+#: en claro si el servidor no lo acepta). Con `DATABASE_SSL=true` se pisan con
+#: `require`: la variable es la decision de cifrar la conexion, y un `disable`
+#: que llego en la URL --copiado de la plantilla local, o de un panel que ofrece
+#: "sin SSL"-- no puede desactivarla. Si ganara, el sintoma es "SSL/TLS required"
+#: con la variable ya en true, que hace buscar el problema en el lugar equivocado.
+SSL_SIN_EXIGIR: frozenset[str] = frozenset({"disable", "allow", "prefer"})
+
 
 def url_de_conexion(url: str, *, exigir_tls: bool) -> str:
     """Deja la URL como la necesita el engine async, venga como venga.
@@ -65,8 +73,9 @@ def url_de_conexion(url: str, *, exigir_tls: bool) -> str:
        razon se descartan los parametros que solo existen en libpq, como
        `channel_binding`.
 
-    Con `exigir_tls` se agrega `ssl=require` si la URL no pide TLS de ninguna
-    forma. La traduccion de `sslmode` **no** depende de eso: es corregir un
+    Con `exigir_tls` la conexion queda cifrada sí o sí: si la URL no pide TLS se
+    agrega `ssl=require`, y si pide `disable`/`allow`/`prefer` se reemplaza por
+    `require`. La traduccion de `sslmode` **no** depende de eso: es corregir un
     nombre invalido, no una decision de seguridad.
 
     Solo se mira la query. Buscar `ssl=` en toda la URL confundiria una
@@ -90,8 +99,12 @@ def url_de_conexion(url: str, *, exigir_tls: bool) -> str:
             parametro = "ssl" + parametro[len("sslmode") :]
         parametros.append(parametro)
 
-    if exigir_tls and not any(p.startswith("ssl=") for p in parametros):
-        parametros.append("ssl=require")
+    if exigir_tls:
+        for i, parametro in enumerate(parametros):
+            if parametro.startswith("ssl=") and parametro[len("ssl=") :] in SSL_SIN_EXIGIR:
+                parametros[i] = "ssl=require"
+        if not any(p.startswith("ssl=") for p in parametros):
+            parametros.append("ssl=require")
 
     # Se reconstruye la query en vez de concatenar: si la URL ya traia
     # parametros hay que usar `&` y no `?`, y el resto queda intacto.

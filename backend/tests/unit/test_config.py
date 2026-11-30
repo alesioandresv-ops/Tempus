@@ -469,6 +469,41 @@ class TestUrlDeBaseDeDatos:
         url = _settings(database_ssl=True).sqlalchemy_url(for_migrations=True)
         assert url == f"{BASE['database_migration_url']}?ssl=require"
 
+    def test_exigir_tls_pisa_un_disable_de_la_url(self) -> None:
+        """`DATABASE_SSL=true` gana sobre un `sslmode=disable` heredado.
+
+        La plantilla local y algunos paneles ofrecen "sin SSL". Si ese valor
+        sobreviviera, el deploy a Neon seguiria fallando con "SSL/TLS required"
+        aunque la variable este en true, y el mensaje mandaria a buscar el
+        problema en el servidor.
+        """
+        url = "postgresql+asyncpg://tempus_app:pw@ep-xxx.neon.tech/tempus?sslmode=disable"
+        assert _settings(database_ssl=True, database_url=url).sqlalchemy_url() == (
+            "postgresql+asyncpg://tempus_app:pw@ep-xxx.neon.tech/tempus?ssl=require"
+        )
+
+    def test_exigir_tls_pisa_prefer_y_allow(self) -> None:
+        """`prefer` no exige TLS: si el servidor no lo acepta, sigue en claro."""
+        for valor in ("prefer", "allow", "disable"):
+            url = f"postgresql+asyncpg://tempus_app:pw@ep-xxx.neon.tech/tempus?ssl={valor}"
+            assert _settings(database_ssl=True, database_url=url).sqlalchemy_url() == (
+                "postgresql+asyncpg://tempus_app:pw@ep-xxx.neon.tech/tempus?ssl=require"
+            )
+
+    def test_exigir_tls_conserva_verify_full(self) -> None:
+        """Una verificacion mas estricta no se degrada a `require`."""
+        url = "postgresql+asyncpg://tempus_app:pw@ep-xxx.neon.tech/tempus?sslmode=verify-full"
+        assert _settings(database_ssl=True, database_url=url).sqlalchemy_url() == (
+            "postgresql+asyncpg://tempus_app:pw@ep-xxx.neon.tech/tempus?ssl=verify-full"
+        )
+
+    def test_sin_exigir_tls_el_disable_se_respeta(self) -> None:
+        """En local el `sslmode=disable` es una decision valida, no un error."""
+        url = "postgresql+asyncpg://tempus_app:pw@localhost:5433/tempus?sslmode=disable"
+        assert _settings(database_url=url).sqlalchemy_url() == (
+            "postgresql+asyncpg://tempus_app:pw@localhost:5433/tempus?ssl=disable"
+        )
+
     def test_asyncpg_recibe_ssl_y_no_sslmode(self) -> None:
         """El caso que ningun test cubria y que rompio el deploy."""
         from sqlalchemy.dialects.postgresql.asyncpg import PGDialect_asyncpg
