@@ -11,12 +11,10 @@ from __future__ import annotations
 import argparse
 import asyncio
 import datetime as dt
-import uuid
 
 import sqlalchemy as sa
-from sqlalchemy.ext.asyncio import create_async_engine
-
 from app.core.config import get_settings
+from sqlalchemy.ext.asyncio import create_async_engine
 
 FECHA_BRUNA = "2026-11-03"
 NOMBRE_BRUNA = "bruna"
@@ -72,9 +70,7 @@ async def borrar() -> None:
     engine = await _engine()
     async with engine.connect() as conn:
         negocio = (
-            await conn.execute(
-                sa.text("SELECT id FROM businesses WHERE slug = 'josmakeup'")
-            )
+            await conn.execute(sa.text("SELECT id FROM businesses WHERE slug = 'josmakeup'"))
         ).first()
         if negocio is None:
             print("No existe el negocio josmakeup")
@@ -88,9 +84,10 @@ async def borrar() -> None:
                 {"bid": bid},
             )
             conservar = (
-                await conn.execute(
-                    sa.text(
-                        """
+                (
+                    await conn.execute(
+                        sa.text(
+                            """
                         SELECT b.id
                           FROM bookings b
                           LEFT JOIN customers c ON c.id = b.customer_id
@@ -98,12 +95,21 @@ async def borrar() -> None:
                            AND b.local_date = :fecha
                            AND lower(COALESCE(b.customer_first_name, c.first_name)) LIKE :nombre
                         """
-                    ),
-                    {"bid": bid, "fecha": dt.date.fromisoformat(FECHA_BRUNA), "nombre": f"%{NOMBRE_BRUNA}%"},
+                        ),
+                        {
+                            "bid": bid,
+                            "fecha": dt.date.fromisoformat(FECHA_BRUNA),
+                            "nombre": f"%{NOMBRE_BRUNA}%",
+                        },
+                    )
                 )
-            ).scalars().all()
+                .scalars()
+                .all()
+            )
             if len(conservar) != 1:
-                print(f"ADVERTENCIA: encontre {len(conservar)} candidatas a conservar; no borro nada.")
+                print(
+                    f"ADVERTENCIA: encontre {len(conservar)} candidatas a conservar; no borro nada."
+                )
                 for f in conservar:
                     print(f"  candidata: {f}")
                 await trans.rollback()

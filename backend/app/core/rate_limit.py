@@ -72,7 +72,10 @@ from app.db.session import session_scope
 @functools.lru_cache(maxsize=1)
 def _redes_cloudflare() -> tuple[ipaddress.IPv4Network, ...]:
     return tuple(
-        ipaddress.ip_network(cidr)
+        # `IPv4Network` y no `ip_network`: la lista es de IPv4 y el tipo de retorno
+        # lo declara. `ip_network` devuelve `IPv4Network | IPv6Network` y mypy (el
+        # gate de `app/core`) no puede estrecharlo con literales.
+        ipaddress.IPv4Network(cidr)
         for cidr in (
             "173.245.48.0/20",
             "103.21.244.0/22",
