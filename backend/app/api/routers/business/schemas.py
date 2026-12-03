@@ -37,6 +37,7 @@ from app.models.enums import (
     TimeOffKind,
     TimeOffStatus,
 )
+from app.modules.businesses import verticales
 from app.modules.professionals.service import WHATSAPP_RE
 from app.modules.services.service import DURACIONES_PERMITIDAS
 
@@ -63,6 +64,25 @@ class NegocioPatch(BaseModel):
     max_advance_days: int | None = Field(default=None, ge=1, le=365)
     cancellation_window_minutes: int | None = Field(default=None, ge=0, le=10080)
     slug: str | None = Field(default=None, min_length=3, max_length=48)
+    vertical: str | None = Field(default=None, max_length=32)
+    specialty: str | None = Field(default=None, max_length=120)
+
+    @field_validator("vertical")
+    @classmethod
+    def _rubro(cls, v: str | None) -> str | None:
+        if v is None:
+            return v
+        try:
+            return verticales.validar(v)
+        except ValueError as exc:
+            raise ValueError(str(exc)) from None
+
+    @field_validator("specialty")
+    @classmethod
+    def _especialidad(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        return v.strip() or None
 
     @field_validator("name")
     @classmethod
@@ -91,6 +111,8 @@ class NegocioOut(BaseModel):
     slug: str
     name: str
     description: str | None
+    vertical: str
+    specialty: str | None
     timezone: str
     locale: str
     currency: str
@@ -564,6 +586,11 @@ class ReservaOut(BaseModel):
     professional_id: uuid.UUID
     customer_id: uuid.UUID
     notes: str | None
+    # Datos operativos del turno en rubros de salud/profesionales. Texto libre y
+    # opcional; no son historia clinica. La respuesta publica de la reserva no los
+    # expone: el link `/r/{token}` se comparte.
+    motivo_consulta: str | None = None
+    cobertura: str | None = None
     cancel_reason: str | None
     cancelled_at: dt.datetime | None
     created_at: dt.datetime
@@ -653,6 +680,16 @@ class WalkinIn(BaseModel):
     # UTC y el turno se guardaba corrido.
     starts_at: AwareDatetime
     notas: str | None = Field(default=None, max_length=1000)
+    motivo_consulta: str | None = Field(default=None, max_length=500)
+    cobertura: str | None = Field(default=None, max_length=120)
+
+    @field_validator("motivo_consulta", "cobertura")
+    @classmethod
+    def _texto_opcional(cls, valor: str | None) -> str | None:
+        """Espacios o cadena vacia significan "sin dato", no un valor cargado."""
+        if valor is None:
+            return None
+        return valor.strip() or None
 
     @field_validator("customer_first_name")
     @classmethod

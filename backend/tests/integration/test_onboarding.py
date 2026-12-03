@@ -52,6 +52,7 @@ PASSWORD_DUENO = "una-contrasena-larga-de-prueba"
 URL_ALTA = "/api/v1/auth/register-business"
 URL_SLUG = "/api/v1/public/slug-disponible"
 URL_LOGIN = "/api/v1/auth/login"
+URL_NEGOCIO = "/api/v1/business/negocio"
 
 
 def _cuerpo(slug: str = "peluqueria-el-peluche", **cambios: object) -> dict[str, object]:
@@ -276,6 +277,135 @@ class TestAltaExitosa:
         )
 
         assert login.status_code == 200, login.text
+
+
+class TestRubroDelNegocio:
+    """El rubro se persiste y sus defaults solo se aplican en el alta.
+
+    La columna es lo que permite que el panel y la pagina publica hablen de
+    "paciente" o de "cliente". El default de la API es `estetica` para no romper
+    clientes viejos que no mandan el campo.
+    """
+
+    async def test_sin_vertical_queda_estetica(
+        self, http_client: AsyncClient, session: AsyncSession
+    ) -> None:
+        cuerpo = await _alta(http_client)
+        business_id = uuid.UUID(str(cuerpo["business_id"]))
+
+        fila = (
+            await session.execute(
+                text(
+                    "SELECT vertical, specialty, slot_interval_minutes,"
+                    " min_lead_minutes, cancellation_window_minutes"
+                    " FROM businesses WHERE id = :id"
+                ),
+                {"id": business_id},
+            )
+        ).one()
+
+        assert fila.vertical == "estetica"
+        assert fila.specialty is None
+        assert fila.slot_interval_minutes == 15
+        assert fila.min_lead_minutes == 60
+        assert fila.cancellation_window_minutes == 120
+
+    async def test_salud_persiste_rubro_y_especialidad(
+        self, http_client: AsyncClient, session: AsyncSession
+    ) -> None:
+        cuerpo = await _alta(
+            http_client,
+            vertical="salud",
+            specialty="  Cardiologia  ",
+        )
+        business_id = uuid.UUID(str(cuerpo["business_id"]))
+
+        fila = (
+            await session.execute(
+                text(
+                    "SELECT vertical, specialty, slot_interval_minutes,"
+                    " min_lead_minutes, cancellation_window_minutes"
+                    " FROM businesses WHERE id = :id"
+                ),
+                {"id": business_id},
+            )
+        ).one()
+
+        assert fila.vertical == "salud"
+        # La especialidad se recorta: es un texto de ayuda, no un dato con formato.
+        assert fila.specialty == "Cardiologia"
+        # Los defaults del rubro se aplican **solo al crear**.
+        assert fila.slot_interval_minutes == 15
+        assert fila.min_lead_minutes == 120
+        assert fila.cancellation_window_minutes == 240
+
+    async def test_vertical_invalido_da_422(self, http_client: AsyncClient) -> None:
+        respuesta = await http_client.post(
+            URL_ALTA, json=_cuerpo(slug="rubro-inventado", vertical="kinesio")
+        )
+
+        assert respuesta.status_code == 422, respuesta.text
+        assert "vertical" in respuesta.text
+
+    async def test_el_rubro_se_puede_cambiar_desde_el_panel(
+        self, http_client: AsyncClient, session: AsyncSession
+    ) -> None:
+        """Cambiar el rubro es un `PATCH` y **no** re-aplica los defaults del alta.
+
+        El selector de Configuracion guarda `vertical` y `specialty`. Si el cambio
+        re-aplicara `slot_interval_minutes`/`min_lead_minutes`, el dueno perderia
+        los ajustes que ya hizo a mano solo por corregir el rubro: los defaults
+        pertenecen al momento en que el negocio nace.
+        """
+        cuerpo = await _alta(http_client, vertical="salud")
+        business_id = uuid.UUID(str(cuerpo["business_id"]))
+        login = await http_client.post(
+            URL_LOGIN, json={"email": EMAIL_DUENO, "password": PASSWORD_DUENO}
+        )
+        token = login.json()["access_token"]
+
+        respuesta = await http_client.patch(
+            URL_NEGOCIO,
+            json={"vertical": "profesional", "specialty": "  Derecho laboral "},
+            headers={"Authorization": f"Bearer {token}"},
+        )
+
+        assert respuesta.status_code == 200, respuesta.text
+        assert respuesta.json()["vertical"] == "profesional"
+        assert respuesta.json()["specialty"] == "Derecho laboral"
+
+        fila = (
+            await session.execute(
+                text(
+                    "SELECT vertical, specialty, slot_interval_minutes,"
+                    " min_lead_minutes, cancellation_window_minutes"
+                    " FROM businesses WHERE id = :id"
+                ),
+                {"id": business_id},
+            )
+        ).one()
+        assert fila.vertical == "profesional"
+        assert fila.specialty == "Derecho laboral"
+        # Los defaults siguen siendo los de `salud`, el rubro con el que nacio.
+        assert fila.slot_interval_minutes == 15
+        assert fila.min_lead_minutes == 120
+        assert fila.cancellation_window_minutes == 240
+
+    async def test_patch_con_rubro_inventado_da_422(self, http_client: AsyncClient) -> None:
+        await _alta(http_client)
+        login = await http_client.post(
+            URL_LOGIN, json={"email": EMAIL_DUENO, "password": PASSWORD_DUENO}
+        )
+        token = login.json()["access_token"]
+
+        respuesta = await http_client.patch(
+            URL_NEGOCIO,
+            json={"vertical": "kinesio"},
+            headers={"Authorization": f"Bearer {token}"},
+        )
+
+        assert respuesta.status_code == 422, respuesta.text
+        assert "vertical" in respuesta.text
 
 
 class TestSlug:

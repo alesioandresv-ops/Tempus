@@ -60,6 +60,7 @@ from app.db.session import TENANT_GUC
 from app.models.enums import BusinessUserRole, MembershipStatus
 from app.modules.auth.models import BusinessUser
 from app.modules.businesses import service as negocios
+from app.modules.businesses import verticales
 from app.modules.professionals.models import Professional
 from app.modules.schedules.models import BusinessHour
 
@@ -204,6 +205,8 @@ async def registrar_negocio(
     password: str,
     phone: str | None = None,
     timezone: str,
+    vertical: str = "estetica",
+    specialty: str | None = None,
 ) -> NegocioRegistrado:
     """Crea el negocio con su dueno, su profesional y sus horarios. Atomico.
 
@@ -218,6 +221,14 @@ async def registrar_negocio(
     duenio = owner_name.strip()
     if len(duenio) < 2:
         raise ValidationError("El nombre del propietario es demasiado corto.")
+
+    # El rubro se valida antes de crear nada. Un valor inventado guardado en la
+    # base dejaria un negocio con etiquetas que ningun perfil define.
+    try:
+        perfil = verticales.perfil(vertical)
+    except ValueError as exc:
+        raise ValidationError(str(exc)) from exc
+    especialidad = specialty.strip() if specialty else None
 
     # El slug se canonicaliza con la misma `slugify` que usa el selector del panel.
     # No se reimplementa el patron aca: dos reglas distintas harian que `/register`
@@ -241,6 +252,33 @@ async def registrar_negocio(
     await session.execute(
         text(f"SELECT set_config('{TENANT_GUC}', :tenant, true)"),
         {"tenant": str(business_id)},
+    )
+
+    # El rubro y sus defaults se escriben **despues** del GUC, con la politica
+    # `businesses_write` y el grant por columna de `0033`. No se cambia la firma de
+    # `tempus_create_business`: la funcion es `SECURITY DEFINER` con owner y ACL
+    # manuales, y tocarle los argumentos obligaria a repetir ese trabajo.
+    #
+    # Los defaults se aplican **solo aca**. Cambiar de rubro despues no los
+    # re-aplica: pisar la configuracion que el dueno ya ajusto seria un bug.
+    await session.execute(
+        text(
+            "UPDATE businesses SET"
+            "  vertical = :vertical,"
+            "  specialty = :specialty,"
+            "  slot_interval_minutes = :slot,"
+            "  min_lead_minutes = :lead,"
+            "  cancellation_window_minutes = :cancel"
+            " WHERE id = CAST(:business_id AS uuid)"
+        ),
+        {
+            "vertical": perfil.clave.value,
+            "specialty": especialidad,
+            "slot": perfil.defaults.slot_interval_minutes,
+            "lead": perfil.defaults.min_lead_minutes,
+            "cancel": perfil.defaults.cancellation_window_minutes,
+            "business_id": str(business_id),
+        },
     )
 
     owner = BusinessUser(

@@ -30,6 +30,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.errors import NotFoundError, ValidationError
+from app.modules.businesses import verticales
 from app.modules.businesses.models import Business
 from app.modules.businesses.publicacion import es_publicable
 
@@ -51,6 +52,8 @@ EDITABLE_FIELDS: frozenset[str] = frozenset(
         "min_lead_minutes",
         "max_advance_days",
         "cancellation_window_minutes",
+        "vertical",
+        "specialty",
     }
 )
 
@@ -231,6 +234,17 @@ def _validar_cambios(cambios: dict[str, Any]) -> dict[str, Any]:
         validados["locale"] = _validar_locale(str(validados["locale"]))
     if "currency" in validados:
         validados["currency"] = _validar_moneda(str(validados["currency"]))
+    if "vertical" in validados:
+        if validados["vertical"] is None:
+            raise ValidationError("El rubro no puede quedar vacio.")
+        try:
+            validados["vertical"] = verticales.validar(str(validados["vertical"]))
+        except ValueError as exc:
+            raise ValidationError(str(exc)) from exc
+    if "specialty" in validados and validados["specialty"] is not None:
+        # Una especialidad vacia se guarda como `None`, no como espacios: la UI la
+        # muestra tal cual y un string en blanco parece un dato cargado.
+        validados["specialty"] = str(validados["specialty"]).strip() or None
     return validados
 
 

@@ -113,6 +113,8 @@ async def register_business(
         password=payload.password,
         phone=payload.phone,
         timezone=payload.timezone,
+        vertical=payload.vertical,
+        specialty=payload.specialty,
     )
     logger.info(
         "negocio_registrado",

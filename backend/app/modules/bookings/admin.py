@@ -555,6 +555,8 @@ async def registrar_walkin(
     timezone: str,
     actor_user_id: uuid.UUID | None = None,
     notas: str | None = None,
+    motivo_consulta: str | None = None,
+    cobertura: str | None = None,
 ) -> Booking:
     """Registra un cliente que llega sin reserva.
 
@@ -638,6 +640,8 @@ async def registrar_walkin(
             source=BookingSource.WALKIN,
             notificar=False,
             actor_user_id=actor_user_id,
+            motivo_consulta=motivo_consulta,
+            cobertura=cobertura,
         )
     except ValueError as exc:
         # `create_booking` levanta `SlotNoDisponibleError` (un `ValueError`) cuando

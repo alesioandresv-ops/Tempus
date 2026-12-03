@@ -16,6 +16,7 @@ import NegocioPausadoPage from './public/NegocioPausadoPage'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Turnstile, turnstileHabilitado } from '@/components/ui/Turnstile'
+import { perfilDe, useVerticales } from '@/lib/verticales'
 import { cn } from '@/lib/utils'
 import type { Service, Professional, Slot, Booking } from '@/types'
 
@@ -44,7 +45,10 @@ function fechaLocal(date: Date): string {
 }
 
 /** Pasos del wizard. El índice del array corresponde a `step - 1`. */
-const PASOS_RESERVA = ['Servicio', 'Día y hora', 'Tus datos'] as const
+/** Capitaliza una etiqueta que viene en minúsculas desde el backend. */
+function capitalizar(texto: string): string {
+  return texto ? texto.charAt(0).toUpperCase() + texto.slice(1) : texto
+}
 
 /** Iniciales para el avatar del negocio (máximo dos letras). */
 function inicialesDe(nombre: string): string {
@@ -75,6 +79,8 @@ export default function BusinessPage() {
     firstName: '',
     lastName: '',
     phone: '',
+    motivo: '',
+    cobertura: '',
   })
   const [bookingResult, setBookingResult] = useState<Booking | null>(null)
   const [enviando, setEnviando] = useState(false)
@@ -129,6 +135,13 @@ export default function BusinessPage() {
     enabled: !!slug && !!selectedService && !!selectedDate,
   })
 
+  const { data: perfiles } = useVerticales()
+  const perfil = perfilDe(business?.vertical, perfiles)
+  const etiquetaReserva = perfil?.glosario.reserva ?? 'turno'
+  // El primer paso se llama como el rubro llame al servicio: "Consulta" en un
+  // consultorio, "Servicio" en una barbería. El resto del wizard es igual.
+  const pasos = [capitalizar(perfil?.glosario.servicio ?? 'servicio'), 'Día y hora', 'Tus datos']
+
   const confirmar = async () => {
     if (!selectedService || !selectedSlot || !selectedDate || enviando) return
     // Con Turnstile montado no se manda sin su token: el backend responde 403 y
@@ -151,6 +164,8 @@ export default function BusinessPage() {
         starts_at: selectedSlot.starts_at,
         ends_at: selectedSlot.ends_at,
         local_date: selectedDate,
+        motivo_consulta: formData.motivo.trim() || null,
+        cobertura: formData.cobertura.trim() || null,
         turnstile_token: turnstileToken,
       })
       setBookingResult(result)
@@ -260,8 +275,8 @@ export default function BusinessPage() {
   const lng = business.longitude
   const tieneUbicacion = lat != null && lng != null && lat !== 0 && lng !== 0
 
-  const indiceActual = Math.min(Math.max(step - 1, 0), PASOS_RESERVA.length - 1)
-  const progreso = indiceActual / Math.max(PASOS_RESERVA.length - 1, 1)
+  const indiceActual = Math.min(Math.max(step - 1, 0), pasos.length - 1)
+  const progreso = indiceActual / Math.max(pasos.length - 1, 1)
 
   /* Confirmación: la reserva recién creada trae todo lo que se muestra. */
   const enConfirmacion = step === 4 && bookingResult !== null
@@ -269,7 +284,7 @@ export default function BusinessPage() {
   const telefonoNegocio = (business as { phone?: string | null }).phone ?? null
   const enlaceGoogleCalendar = bookingResult
     ? `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(
-      `${bookingResult.service_name ?? 'Turno'} en ${business.name}`
+      `${bookingResult.service_name ?? capitalizar(etiquetaReserva)} en ${business.name}`
     )}&dates=${fechaGoogle(new Date(bookingResult.starts_at))}/${fechaGoogle(
       new Date(bookingResult.ends_at)
     )}&location=${encodeURIComponent(business.address_text ?? '')}`
@@ -300,18 +315,18 @@ export default function BusinessPage() {
               </svg>
             </div>
             <h1 className="mt-8 font-display text-3xl font-semibold tracking-tight text-white sm:text-4xl">
-              ¡Turno confirmado!
+              ¡Reserva confirmada!
             </h1>
             <p className="mx-auto mt-3 max-w-sm text-sm text-slate-400">
               Te esperamos
               {bookingResult.customer_first_name ? `, ${bookingResult.customer_first_name}` : ''}.
-              Guardá el enlace de abajo para ver, reprogramar o cancelar tu reserva.
+              Guardá el enlace de abajo para ver, reprogramar o cancelar tu {etiquetaReserva}.
             </p>
           </section>
 
           <section className="mt-10 rounded-2xl border border-white/10 bg-[#0B1224]/90 p-6 shadow-[0_0_50px_-20px_rgba(16,185,129,0.35)] backdrop-blur-xl sm:p-7">
             <div className="border-b border-white/10 pb-5">
-              <p className="text-xs text-slate-500">Tu reserva</p>
+              <p className="text-xs text-slate-500">Tu {etiquetaReserva}</p>
               <p className="mt-1 font-display text-lg font-semibold text-white">{business.name}</p>
             </div>
 
@@ -426,7 +441,7 @@ export default function BusinessPage() {
               href={enlaceGestion}
               className="inline-block text-sm font-medium text-violet-300 hover:text-violet-200"
             >
-              Gestionar mi reserva →
+              Gestionar mi {etiquetaReserva} →
             </a>
           </div>
         </main>
@@ -456,7 +471,7 @@ export default function BusinessPage() {
               <p className="truncate font-display text-base font-semibold leading-tight text-white">
                 {business.name}
               </p>
-              <p className="text-[11px] text-slate-400">Reservá tu turno online</p>
+              <p className="text-[11px] text-slate-400">Reservá tu {etiquetaReserva} online</p>
             </div>
           </div>
           {tieneUbicacion && (
@@ -479,22 +494,26 @@ export default function BusinessPage() {
       <main className="relative mx-auto max-w-5xl px-5 pb-24 pt-8 sm:px-8">
         <section className="text-center">
           <h1 className="font-display text-3xl font-semibold tracking-tight text-white sm:text-4xl">
-            {step === 1 ? 'Reservá tu turno' : step === 2 ? 'Elegí día y hora' : 'Confirmá tu turno'}
+            {step === 1
+              ? `Reservá tu ${etiquetaReserva}`
+              : step === 2
+                ? 'Elegí día y hora'
+                : `Confirmá tu ${etiquetaReserva}`}
           </h1>
           <p className="mx-auto mt-2.5 max-w-md text-sm text-slate-400">
             {step === 1
-              ? 'Elegí servicio, día y hora. Te confirmamos al instante — sin llamadas ni esperas.'
+              ? `Elegí ${perfil?.glosario.servicio ?? 'servicio'}, día y hora. Te confirmamos al instante — sin llamadas ni esperas.`
               : step === 2
                 ? selectedService
                   ? `${selectedService.name} · ${selectedService.duration_minutes} min`
-                  : 'Primero elegí un servicio.'
+                  : `Primero elegí un ${perfil?.glosario.servicio ?? 'servicio'}.`
                 : 'Último paso: dejános tus datos y te confirmamos al instante.'}
           </p>
         </section>
 
         {/* Stepper */}
         <div className="mx-auto mt-8 flex max-w-lg items-center gap-2">
-          {PASOS_RESERVA.map((titulo, i) => (
+          {pasos.map((titulo, i) => (
             <div key={titulo} className="contents">
               {i > 0 && <div className="mb-4 h-px flex-1 bg-white/15" aria-hidden="true" />}
               <div className="flex flex-1 flex-col items-center gap-1.5">
@@ -534,7 +553,7 @@ export default function BusinessPage() {
           {step === 1 && (
             <section className="animate-entra-arriba">
               <h2 className="font-display text-lg font-semibold text-white">
-                ¿Qué te gustaría hacer?
+                Elegí tu {perfil?.glosario.servicio ?? 'servicio'}
               </h2>
               <div className="mt-4 space-y-3">
                 {(!services || services.length === 0) && (
@@ -607,7 +626,8 @@ export default function BusinessPage() {
                     )}
                   >
                     <span className="inline-flex items-center gap-1.5">
-                      <Users2 className="h-3.5 w-3.5" /> Cualquiera
+                      <Users2 className="h-3.5 w-3.5" />{' '}
+                      {perfil?.glosario.cualquier_profesional ?? 'Cualquiera'}
                     </span>
                   </button>
                   {professionals?.map((prof) => (
@@ -633,7 +653,8 @@ export default function BusinessPage() {
 
               {sinProfesionales && (
                 <p className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-sm text-slate-300">
-                  Este servicio todavía no tiene ningún profesional que lo atienda, así que no hay
+                  Este {perfil?.glosario.servicio ?? 'servicio'} todavía no tiene ningún{' '}
+                  {perfil?.glosario.profesional ?? 'profesional'} que lo atienda, así que no hay
                   horarios para reservar.
                 </p>
               )}
@@ -766,7 +787,7 @@ export default function BusinessPage() {
                   onClick={() => setStep(1)}
                   className="flex-1 rounded-xl border-white/10 bg-transparent text-slate-300 hover:bg-white/5 hover:text-white"
                 >
-                  ← Cambiar servicio
+                  ← Cambiar {perfil?.glosario.servicio ?? 'servicio'}
                 </Button>
                 <Button
                   type="button"
@@ -840,9 +861,45 @@ export default function BusinessPage() {
                       className="border-white/10 bg-white/5 text-white placeholder:text-slate-500 focus-visible:ring-violet-400"
                     />
                     <p className="text-xs text-slate-500">
-                      Para el recordatorio del turno. Sin esto, el negocio no te avisa.
+                      Para el recordatorio del {etiquetaReserva}. Sin esto, el negocio no te avisa.
                     </p>
                   </div>
+
+                  {perfil?.mostrar_motivo && (
+                    <div className="space-y-2">
+                      <label htmlFor="motivo" className="text-sm text-slate-300">
+                        Motivo de consulta{' '}
+                        <span className="text-slate-500">(opcional)</span>
+                      </label>
+                      <Input
+                        id="motivo"
+                        placeholder="Ej. control anual"
+                        value={formData.motivo}
+                        onChange={(e) => setFormData({ ...formData, motivo: e.target.value })}
+                        className="border-white/10 bg-white/5 text-white placeholder:text-slate-500 focus-visible:ring-violet-400"
+                      />
+                      <p className="text-xs text-slate-500">
+                        Lo ve el {perfil?.glosario.profesional ?? 'profesional'} antes de la consulta.
+                        No es historia clínica.
+                      </p>
+                    </div>
+                  )}
+
+                  {perfil?.mostrar_cobertura && (
+                    <div className="space-y-2">
+                      <label htmlFor="cobertura" className="text-sm text-slate-300">
+                        Obra social / cobertura{' '}
+                        <span className="text-slate-500">(opcional)</span>
+                      </label>
+                      <Input
+                        id="cobertura"
+                        placeholder="Ej. OSDE 310"
+                        value={formData.cobertura}
+                        onChange={(e) => setFormData({ ...formData, cobertura: e.target.value })}
+                        className="border-white/10 bg-white/5 text-white placeholder:text-slate-500 focus-visible:ring-violet-400"
+                      />
+                    </div>
+                  )}
 
                   {/* Sin sitekey configurada no renderiza nada, y el backend tampoco
                       exige el token: los dos lados comparten la misma bandera. */}
@@ -862,7 +919,7 @@ export default function BusinessPage() {
                     disabled={enviando || (turnstileHabilitado && !turnstileToken)}
                     className="w-full rounded-xl bg-gradient-to-r from-violet-500 to-fuchsia-500 py-3 text-sm font-semibold text-white shadow-[0_0_30px_-8px_rgba(139,92,246,0.7)] transition-all hover:shadow-[0_0_40px_-8px_rgba(139,92,246,0.9)] disabled:opacity-50"
                   >
-                    {enviando ? 'Confirmando...' : 'Confirmar turno'}
+                    {enviando ? 'Confirmando...' : `Confirmar ${etiquetaReserva}`}
                   </button>
                   <button
                     type="button"

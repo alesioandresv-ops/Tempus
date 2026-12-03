@@ -64,9 +64,24 @@ class Business(GlobalBase, Base):
         CheckConstraint(
             "cancellation_window_minutes >= 0", name="cancellation_window_non_negative"
         ),
+        # Texto + CHECK y no un enum de PostgreSQL: los rubros van a crecer y
+        # `ALTER TYPE ... ADD VALUE` no es transaccional. La lista canonica vive en
+        # `app/modules/businesses/verticales.py`; este CHECK es la misma lista para
+        # que la base rechace un valor que ningun perfil define.
+        CheckConstraint(
+            "vertical IN ('estetica', 'salud', 'profesional')",
+            name="vertical_valido",
+        ),
     )
 
     slug: Mapped[str] = mapped_column(CITEXT, unique=True, nullable=False)
+    # Rubro del negocio. Cambia el vocabulario del panel y de la pagina publica; no
+    # cambia el motor de turnos. `estetica` es el default porque es el unico rubro
+    # que el producto atendia antes de existir esta columna.
+    vertical: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'estetica'"))
+    # Especialidad visible (clinica, odontologia, derecho...). Solo alimenta copy y
+    # defaults del onboarding: ninguna regla de negocio la lee.
+    specialty: Mapped[str | None] = mapped_column(Text, nullable=True)
     name: Mapped[str] = mapped_column(Text, nullable=False)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     timezone: Mapped[str] = mapped_column(

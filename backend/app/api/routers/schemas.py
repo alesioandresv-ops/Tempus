@@ -13,6 +13,8 @@ import uuid
 
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
+from app.modules.businesses import verticales
+
 #: Telefono en formato E.164 sin el `+`: `5491123456789`.
 #:
 #: **Se valida el formato y no la existencia.** Un SMS de verificacion de numero
@@ -91,6 +93,10 @@ class BusinessRegisterRequest(BaseModel):
     # numero real y deja margen a los parentesis y los espacios que la gente pega.
     phone: str | None = Field(default=None, max_length=32)
     timezone: str = Field(default="America/Argentina/Buenos_Aires", max_length=64)
+    # Rubro del negocio. El default es `estetica` para no romper clientes que no
+    # mandan el campo; el formulario nuevo siempre lo manda.
+    vertical: str = Field(default="estetica", max_length=32)
+    specialty: str | None = Field(default=None, max_length=120)
     turnstile_token: str | None = Field(
         default=None,
         description=(
@@ -118,6 +124,28 @@ class BusinessRegisterRequest(BaseModel):
         if PHONE_E164_RE.fullmatch(digitos) is None:
             raise ValueError("El telefono no tiene un formato internacional valido")
         return digitos
+
+    @field_validator("vertical")
+    @classmethod
+    def _rubro_valido(cls, value: str) -> str:
+        """Normaliza el rubro a su clave canonica o rechaza un valor inventado.
+
+        Se valida en el esquema para que el formulario reciba un 422 con el campo,
+        y en el servicio para que el alta no dependa de que el router lo hizo.
+        """
+        try:
+            return verticales.validar(value)
+        except ValueError as exc:
+            raise ValueError(str(exc)) from None
+
+    @field_validator("specialty")
+    @classmethod
+    def _especialidad_limpia(cls, value: str | None) -> str | None:
+        """Una especialidad vacia es `None`, no un string de espacios."""
+        if value is None:
+            return None
+        limpio = value.strip()
+        return limpio or None
 
 
 class NegocioRegistradoOut(BaseModel):

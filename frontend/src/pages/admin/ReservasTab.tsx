@@ -18,6 +18,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { api } from '@/services/api'
+import { perfilDe, useVerticales } from '@/lib/verticales'
 import type { ReservaDePanel } from '@/types'
 import {
   DURACIONES,
@@ -260,7 +261,19 @@ export function ReservasTab() {
                         </div>
                       )}
                     </TableCell>
-                    <TableCell>{r.servicio_nombre ?? '—'}</TableCell>
+                    <TableCell>
+                      <div>{r.servicio_nombre ?? '—'}</div>
+                      {r.motivo_consulta && (
+                        <div className="text-xs text-muted-foreground">
+                          Motivo: {r.motivo_consulta}
+                        </div>
+                      )}
+                      {r.cobertura && (
+                        <div className="text-xs text-muted-foreground">
+                          Cobertura: {r.cobertura}
+                        </div>
+                      )}
+                    </TableCell>
                     <TableCell>{r.profesional_nombre ?? '—'}</TableCell>
                     <TableCell className="whitespace-nowrap">
                       {formatearPrecio(r.price_snapshot)}
@@ -491,6 +504,9 @@ function WalkinModal({ onCerrar, onExito }: { onCerrar: () => void; onExito: () 
     queryKey: ['profesionales'],
     queryFn: api.listarProfesionales,
   })
+  const { data: negocio } = useQuery({ queryKey: ['negocio-propio'], queryFn: api.obtenerNegocio })
+  const { data: perfiles } = useVerticales()
+  const perfil = perfilDe(negocio?.vertical, perfiles)
 
   const serviciosActivos = (servicios ?? []).filter((s) => s.is_active)
   const profesionalesActivos = (profesionales ?? []).filter((p) => p.is_active)
@@ -502,6 +518,8 @@ function WalkinModal({ onCerrar, onExito }: { onCerrar: () => void; onExito: () 
   const [telefono, setTelefono] = useState('')
   const [inicioLocal, setInicioLocal] = useState(proximoBloqueDeCinco)
   const [notas, setNotas] = useState('')
+  const [motivo, setMotivo] = useState('')
+  const [cobertura, setCobertura] = useState('')
   const [error, setError] = useState<string | null>(null)
 
   const servicio = serviciosActivos.find((s) => s.id === serviceId)
@@ -516,6 +534,8 @@ function WalkinModal({ onCerrar, onExito }: { onCerrar: () => void; onExito: () 
         customer_phone_e164: normalizarTelefono(telefono),
         starts_at: desdeDatetimeLocal(inicioLocal),
         notas: notas.trim() || null,
+        motivo_consulta: motivo.trim() || null,
+        cobertura: cobertura.trim() || null,
       }),
     onSuccess: () => {
       onExito()
@@ -610,6 +630,20 @@ function WalkinModal({ onCerrar, onExito }: { onCerrar: () => void; onExito: () 
               ).toISOString()
             ).slice(6)}
           </p>
+        )}
+
+        {perfil?.mostrar_motivo && (
+          <label className="block space-y-1">
+            <span className="text-sm font-medium">Motivo de consulta (opcional)</span>
+            <Input value={motivo} onChange={(e) => setMotivo(e.target.value)} />
+          </label>
+        )}
+
+        {perfil?.mostrar_cobertura && (
+          <label className="block space-y-1">
+            <span className="text-sm font-medium">Obra social / cobertura (opcional)</span>
+            <Input value={cobertura} onChange={(e) => setCobertura(e.target.value)} />
+          </label>
         )}
 
         <label className="block space-y-1">

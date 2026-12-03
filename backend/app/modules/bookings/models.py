@@ -192,6 +192,12 @@ class Booking(TenantBase, Base):
     secure_token_hash: Mapped[bytes] = mapped_column(LargeBinary(32), nullable=False, unique=True)
     token_rotated_at: Mapped[dt.datetime | None] = mapped_column(UtcDateTime(), nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Datos operativos que el cliente tipea al reservar en rubros de salud o
+    # profesionales. **No son historia clinica**: son texto libre, opcional, y el
+    # negocio decide que hacer con el. Viven en la reserva y no en `customers`
+    # porque la cobertura puede cambiar entre un turno y el siguiente.
+    motivo_consulta: Mapped[str | None] = mapped_column(Text, nullable=True)
+    cobertura: Mapped[str | None] = mapped_column(Text, nullable=True)
     rescheduled_from_id: Mapped[uuid.UUID | None] = mapped_column(nullable=True, index=True)
     # Optimistic locking. Dos admins que editan la misma reserva: el segundo
     # UPDATE no entra y recibe un 409 en vez de pisar el primero.

@@ -15,6 +15,8 @@ class BusinessPublicInfo(BaseModel):
     id: UUID
     name: str
     description: str | None = None
+    vertical: str = "estetica"
+    specialty: str | None = None
     timezone: str
     locale: str
     currency: str
@@ -24,6 +26,48 @@ class BusinessPublicInfo(BaseModel):
     address_text: str | None = None
     latitude: float | None = None
     longitude: float | None = None
+
+
+class GlosarioVerticalOut(BaseModel):
+    """Cómo se llama cada concepto en un rubro."""
+
+    negocio: str
+    profesional: str
+    profesionales: str
+    servicio: str
+    servicios: str
+    cliente: str
+    clientes: str
+    reserva: str
+    reservas: str
+    accion_reservar: str
+    cualquier_profesional: str
+
+
+class DefaultsVerticalOut(BaseModel):
+    """Valores con los que nace un negocio de este rubro."""
+
+    slot_interval_minutes: int
+    min_lead_minutes: int
+    cancellation_window_minutes: int
+
+
+class PerfilVerticalOut(BaseModel):
+    """Un rubro y todo lo que cambia en la interfaz.
+
+    El frontend no reimplementa estas etiquetas: las pide acá. Agregar un rubro es
+    tocar `businesses/verticales.py` y una migración del CHECK, no treinta archivos
+    de React.
+    """
+
+    clave: str
+    nombre: str
+    descripcion: str
+    glosario: GlosarioVerticalOut
+    defaults: DefaultsVerticalOut
+    mostrar_motivo: bool
+    mostrar_cobertura: bool
+    ejemplos_servicios: list[str]
 
 
 class ServicePublicInfo(BaseModel):
@@ -144,6 +188,11 @@ class BookingCreateRequest(BaseModel):
         default=None,
         description="Clave de idempotencia (opcional)",
     )
+    # Datos operativos que el cliente puede dejar al reservar en salud o servicios
+    # profesionales. Texto libre y opcional; **no** son historia clinica. No entran
+    # en el hash de idempotencia: cambiar el motivo no cambia el turno.
+    motivo_consulta: str | None = Field(default=None, max_length=500)
+    cobertura: str | None = Field(default=None, max_length=120)
     turnstile_token: str | None = Field(
         default=None,
         description=(
@@ -165,6 +214,14 @@ class BookingCreateRequest(BaseModel):
         if not limpio:
             raise ValueError("El nombre no puede estar vacio")
         return limpio
+
+    @field_validator("motivo_consulta", "cobertura")
+    @classmethod
+    def _texto_opcional(cls, valor: str | None) -> str | None:
+        """Espacios o cadena vacia significan "sin dato", no un valor cargado."""
+        if valor is None:
+            return None
+        return valor.strip() or None
 
 
 class RescheduleRequest(BaseModel):
@@ -264,6 +321,9 @@ __all__ = [
     "BookingPaymentOut",
     "BookingResponse",
     "BusinessPublicInfo",
+    "DefaultsVerticalOut",
+    "GlosarioVerticalOut",
+    "PerfilVerticalOut",
     "ProfessionalPublicInfo",
     "RescheduleRequest",
     "ServicePublicInfo",

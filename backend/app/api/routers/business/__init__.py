@@ -980,6 +980,8 @@ def _a_reserva_out(detalle: bookings_admin.ReservaDetalle) -> ReservaOut:
         professional_id=b.professional_id,
         customer_id=b.customer_id,
         notes=b.notes,
+        motivo_consulta=b.motivo_consulta,
+        cobertura=b.cobertura,
         cancel_reason=b.cancel_reason,
         cancelled_at=b.cancelled_at,
         created_at=b.created_at,
@@ -1169,6 +1171,8 @@ async def registrar_walkin(
         timezone=business.timezone,
         actor_user_id=principal.user_id,
         notas=cuerpo.notas,
+        motivo_consulta=cuerpo.motivo_consulta,
+        cobertura=cuerpo.cobertura,
     )
     detalle = await bookings_admin.obtener_reserva(sesion, booking.id, business_id=_bid(principal))
     return _a_reserva_out(detalle)

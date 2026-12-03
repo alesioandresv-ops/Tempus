@@ -11,6 +11,7 @@ import type {
   LoginRequest,
   LoginResponse,
   SessionProfile,
+  VerticalProfile,
   Negocio,
   NegocioPatch,
   PanelService,
@@ -488,6 +489,14 @@ export const api = {
 
   /** Identidad, rol y scopes del token de ahora. */
   me: () => fetchApi<SessionProfile>('/business/me'),
+
+  /**
+   * Catálogo de rubros con su vocabulario y defaults.
+   *
+   * Es la fuente de las etiquetas de toda la interfaz. Se cachea: los presets
+   * cambian con un deploy, no con el uso.
+   */
+  obtenerVerticales: () => fetchApi<VerticalProfile[]>('/public/verticales'),
 
   // --- Negocio ---
   getBusiness: (slug: string) =>

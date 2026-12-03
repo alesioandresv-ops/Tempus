@@ -24,7 +24,8 @@ import { InputContrasena } from '@/components/ui/input-contrasena'
 import { MarcaTempus } from '@/components/MarcaTempus'
 import { Turnstile, turnstileHabilitado } from '@/components/ui/Turnstile'
 import { api, ApiError } from '@/services/api'
-import type { BusinessRegisterRequest } from '@/types'
+import { perfilDe, useVerticales } from '@/lib/verticales'
+import type { BusinessRegisterRequest, Vertical } from '@/types'
 
 /**
  * Alta self-service de un negocio.
@@ -49,6 +50,8 @@ const esquema = z.object({
   email: z.string().email('El correo no tiene un formato valido'),
   password: z.string().min(8, 'La contrasena necesita al menos 8 caracteres').max(128),
   phone: z.string().max(32, 'El telefono es demasiado largo').optional(),
+  vertical: z.enum(['estetica', 'salud', 'profesional']),
+  specialty: z.string().max(120, 'La especialidad es demasiado larga').optional(),
   timezone: z.string().min(1, 'La zona horaria es obligatoria'),
   /** Aceptación explícita de los términos: sin el checkbox no se puede crear la cuenta. */
   acepta_terminos: z
@@ -112,13 +115,21 @@ export default function RegisterPage() {
     handleSubmit,
     watch,
     setError,
+    setValue,
     trigger,
     formState: { errors },
   } = useForm<FormularioAlta>({
     resolver: zodResolver(esquema),
-    defaultValues: { timezone: 'America/Argentina/Buenos_Aires' },
+    defaultValues: {
+      timezone: 'America/Argentina/Buenos_Aires',
+      vertical: 'estetica',
+    },
     mode: 'onBlur',
   })
+
+  const { data: perfiles } = useVerticales()
+  const verticalActiva = (watch('vertical') || 'estetica') as Vertical
+  const perfilActivo = perfilDe(verticalActiva, perfiles)
 
   const slugEscrito = watch('slug')
   const contrasenaEscrita = watch('password') || ''
@@ -176,7 +187,12 @@ export default function RegisterPage() {
     }
     const telefono = (datos.phone || '').trim()
     const { acepta_terminos: _, ...datosParaElBackend } = datos
-    altaMutation.mutate({ ...datosParaElBackend, phone: telefono ? telefono : null, turnstile_token: turnstileToken })
+    altaMutation.mutate({
+      ...datosParaElBackend,
+      phone: telefono ? telefono : null,
+      specialty: datos.specialty?.trim() || null,
+      turnstile_token: turnstileToken,
+    })
   })
 
   const fuerza = medirContrasena(contrasenaEscrita)
@@ -195,7 +211,7 @@ export default function RegisterPage() {
   // Avanzar al siguiente paso (valida los campos del paso actual)
   const avanzarPaso = async () => {
     const camposPorPaso: Record<number, (keyof FormularioAlta)[]> = {
-      1: ['business_name', 'slug'],
+      1: ['business_name', 'slug', 'vertical'],
       2: ['owner_name', 'email', 'password'],
       3: ['timezone'],
     }
@@ -327,8 +343,16 @@ export default function RegisterPage() {
                 </div>
                 <div className="mt-4 space-y-2">
                   {[
-                    { nombre: 'Corte de cabello', duracion: '45 min', precio: '$9.000' },
-                    { nombre: 'Barba', duracion: '30 min', precio: '$5.000' },
+                    {
+                      nombre: perfilActivo?.ejemplos_servicios[0] ?? 'Corte de cabello',
+                      duracion: '45 min',
+                      precio: '$9.000',
+                    },
+                    {
+                      nombre: perfilActivo?.ejemplos_servicios[1] ?? 'Barba',
+                      duracion: '30 min',
+                      precio: '$5.000',
+                    },
                   ].map((s) => (
                     <div
                       key={s.nombre}
@@ -343,7 +367,7 @@ export default function RegisterPage() {
                   ))}
                 </div>
                 <div className="mt-4 flex items-center justify-center rounded-lg bg-gradient-to-r from-violet-600 to-fuchsia-600 py-2 text-xs font-semibold text-white">
-                  Reservar turno
+                  {perfilActivo?.glosario.accion_reservar ?? 'Reservar turno'}
                 </div>
               </div>
             </div>
@@ -431,6 +455,78 @@ export default function RegisterPage() {
                       </p>
                     )}
                   </div>
+
+                  <div className="space-y-2">
+                    <span className="flex items-center gap-2 text-sm font-medium text-slate-300">
+                      <Sparkles className="h-3.5 w-3.5 text-violet-400" />
+                      ¿Qué tipo de negocio es?
+                    </span>
+                    <div className="grid gap-2">
+                      {(perfiles ?? []).map((perfil) => {
+                        const activo = verticalActiva === perfil.clave
+                        return (
+                          <button
+                            key={perfil.clave}
+                            type="button"
+                            onClick={() => setValue('vertical', perfil.clave, { shouldValidate: true })}
+                            className={`rounded-xl border p-3 text-left transition-all ${
+                              activo
+                                ? 'border-violet-400/60 bg-violet-500/10'
+                                : 'border-white/10 bg-white/[0.02] hover:border-white/20 hover:bg-white/[0.04]'
+                            }`}
+                          >
+                            <span className="flex items-center gap-2 text-sm font-medium text-white">
+                              <span
+                                className={`flex h-4 w-4 items-center justify-center rounded-full border ${
+                                  activo ? 'border-violet-400 bg-violet-500' : 'border-white/20'
+                                }`}
+                              >
+                                {activo && <Check className="h-2.5 w-2.5 text-white" />}
+                              </span>
+                              {perfil.nombre}
+                            </span>
+                            <span className="mt-1 block pl-6 text-xs text-slate-400">
+                              {perfil.descripcion}
+                            </span>
+                          </button>
+                        )
+                      })}
+                      {!perfiles?.length && (
+                        <p className="rounded-xl border border-white/10 bg-white/[0.02] p-3 text-xs text-slate-400">
+                          Estética y barbería, salud, servicios profesionales.
+                        </p>
+                      )}
+                    </div>
+                    {errors.vertical && (
+                      <p className="flex items-center gap-1.5 text-sm text-rose-400">
+                        <X className="h-3.5 w-3.5" /> {errors.vertical.message}
+                      </p>
+                    )}
+                  </div>
+
+                  {verticalActiva !== 'estetica' && (
+                    <div className="space-y-2">
+                      <label htmlFor="specialty" className="flex items-center gap-2 text-sm font-medium text-slate-300">
+                        <User className="h-3.5 w-3.5 text-violet-400" />
+                        {verticalActiva === 'salud' ? 'Especialidad' : 'Área de práctica'}{' '}
+                        <span className="font-normal text-slate-500">(opcional)</span>
+                      </label>
+                      <Input
+                        id="specialty"
+                        placeholder={verticalActiva === 'salud' ? 'Ej. Cardiología' : 'Ej. Derecho laboral'}
+                        className={inputOscuro}
+                        {...register('specialty')}
+                      />
+                      <p className="text-xs text-slate-500">
+                        Solo se usa como texto de ayuda en tu página pública.
+                      </p>
+                      {errors.specialty && (
+                        <p className="flex items-center gap-1.5 text-sm text-rose-400">
+                          <X className="h-3.5 w-3.5" /> {errors.specialty.message}
+                        </p>
+                      )}
+                    </div>
+                  )}
 
                   <div className="space-y-2">
                     <label htmlFor="slug" className="flex items-center gap-2 text-sm font-medium text-slate-300">

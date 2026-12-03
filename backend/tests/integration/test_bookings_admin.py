@@ -590,6 +590,67 @@ class TestBookingsAdmin:
             await engine.dispose()
 
 
+class TestCamposDeRubro:
+    """Los datos operativos del turno y el rubro viajan por donde corresponde.
+
+    `motivo_consulta` y `cobertura` son para el negocio, no para el link publico
+    que el cliente comparte por WhatsApp. El rubro, en cambio, si es publico: la
+    pagina de reserva lo necesita para cambiar sus etiquetas.
+    """
+
+    async def test_la_info_publica_expone_el_rubro(
+        self, http_client: AsyncClient, negocio_admin: str
+    ) -> None:
+        resp = await http_client.get(f"/api/v1/public/businesses/{SLUG}")
+
+        assert resp.status_code == 200, resp.text
+        # El negocio sembrado no manda rubro: cae en el default, que es el mismo
+        # comportamiento que tenia el producto antes de la columna.
+        assert resp.json()["vertical"] == "estetica"
+        assert resp.json()["specialty"] is None
+
+    async def test_motivo_y_cobertura_se_guardan_sin_volver_en_la_respuesta_publica(
+        self,
+        http_client: AsyncClient,
+        negocio_admin: str,
+        admin_token: str,
+        set_tenant,
+    ) -> None:
+        await set_tenant(BUSINESS)
+        tz = ZoneInfo(TIMEZONE)
+        # Una fecha distinta de la que usa `booking_futuro` para no chocar con la
+        # EXCLUDE: el turno se crea en su propia transaccion.
+        fecha = dt.datetime.now(tz).date() + dt.timedelta(days=35)
+        while fecha.weekday() > 4:
+            fecha += dt.timedelta(days=1)
+        local = dt.datetime.combine(fecha, dt.time(10, 0), tzinfo=tz)
+
+        cuerpo = _cuerpo_reserva(
+            starts_at=local.astimezone(dt.UTC),
+            telefono="+54911888777",
+        )
+        cuerpo["motivo_consulta"] = "Control anual"
+        cuerpo["cobertura"] = "OSDE 310"
+
+        resp = await http_client.post("/api/v1/public/bookings", json=cuerpo)
+        assert resp.status_code == 201, resp.text
+        publico = resp.json()
+        # La respuesta publica se comparte por link: no agrega datos que no hacen
+        # falta para gestionar el turno.
+        assert "motivo_consulta" not in publico
+        assert "cobertura" not in publico
+
+        bid = publico["booking_id"]
+        detalle = await http_client.get(
+            f"/api/v1/business/reservas/{bid}",
+            headers=_auth_header(admin_token),
+        )
+        assert detalle.status_code == 200, detalle.text
+        data = detalle.json()
+        assert data["motivo_consulta"] == "Control anual"
+        assert data["cobertura"] == "OSDE 310"
+
+
 def _proximo_lunes(tz: ZoneInfo) -> dt.datetime:
     """Lunes proximo a las 09:00 local, la misma convencion del resto del archivo."""
     base = dt.datetime.now(tz).date() + dt.timedelta(days=30)

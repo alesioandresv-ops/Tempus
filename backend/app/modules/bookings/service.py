@@ -546,6 +546,8 @@ async def create_booking(
     notificar: bool = True,
     actor_user_id: uuid.UUID | None = None,
     awaiting_payment: bool = False,
+    motivo_consulta: str | None = None,
+    cobertura: str | None = None,
 ) -> BookingResult:
     """Crea una reserva de forma transaccional.
 
@@ -723,6 +725,8 @@ async def create_booking(
         price_snapshot=price,
         currency=currency,
         secure_token_hash=secure_token_hash,
+        motivo_consulta=motivo_consulta,
+        cobertura=cobertura,
     )
     session.add(booking)
     # El `EXCLUDE` de la base es la autoridad anti-doble-reserva (ADR-0008). Este

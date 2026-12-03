@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Check } from 'lucide-react'
 import { Button, buttonVariants } from '@/components/ui/button'
 import {
   Card,
@@ -10,8 +11,9 @@ import {
 } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { MapaComponente } from '@/components/ui/MapaComponente'
-import type { Negocio, WhatsappConfig, WhatsappConfigSave } from '@/types'
+import type { Negocio, Vertical, WhatsappConfig, WhatsappConfigSave } from '@/types'
 import { api } from '@/services/api'
+import { perfilDe, useVerticales } from '@/lib/verticales'
 import { mensajeDeError, MensajeDeError } from './comun'
 
 /**
@@ -151,6 +153,14 @@ export function ConfiguracionTab() {
     retry: false,
   })
 
+  const { data: perfiles } = useVerticales()
+  const [vertical, setVertical] = useState<Vertical>('estetica')
+  const [specialty, setSpecialty] = useState('')
+  const [rubroCargado, setRubroCargado] = useState(false)
+  const [guardandoRubro, setGuardandoRubro] = useState(false)
+  const [rubroGuardado, setRubroGuardado] = useState(false)
+  const [errorRubro, setErrorRubro] = useState<string | null>(null)
+
   const [urlCopiada, setUrlCopiada] = useState(false)
 
   const queryClient = useQueryClient()
@@ -169,6 +179,35 @@ export function ConfiguracionTab() {
       setColorCargado(true)
     }
   }, [negocio, colorCargado])
+
+  // El rubro tambien se rellena una sola vez: un refetch despues de guardar no
+  // debe pisar lo que la persona esta eligiendo.
+  useEffect(() => {
+    if (negocio && !rubroCargado) {
+      setVertical(negocio.vertical ?? 'estetica')
+      setSpecialty(negocio.specialty ?? '')
+      setRubroCargado(true)
+    }
+  }, [negocio, rubroCargado])
+
+  const perfilActivo = perfilDe(vertical, perfiles)
+
+  const guardarRubro = async () => {
+    setErrorRubro(null)
+    setGuardandoRubro(true)
+    try {
+      await api.actualizarNegocio({
+        vertical,
+        specialty: specialty.trim() || null,
+      })
+      await queryClient.invalidateQueries({ queryKey: ['negocio-propio'] })
+      setRubroGuardado(true)
+    } catch (e) {
+      setErrorRubro(mensajeDeError(e))
+    } finally {
+      setGuardandoRubro(false)
+    }
+  }
 
   const guardarColor = async () => {
     setErrorColor(null)
@@ -358,6 +397,99 @@ export function ConfiguracionTab() {
           ) : (
             <p className="text-sm text-muted-foreground" role="status">
               No pudimos cargar el enlace del negocio.
+            </p>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Tipo de negocio</CardTitle>
+          <CardDescription>
+            Cambia cómo se llaman las cosas en tu panel y en tu página de reservas:
+            cliente o paciente, turno o reunión. No cambia tus horarios, servicios ni
+            turnos ya cargados.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid gap-2 sm:grid-cols-3">
+            {(perfiles ?? []).map((perfil) => {
+              const activo = vertical === perfil.clave
+              return (
+                <button
+                  key={perfil.clave}
+                  type="button"
+                  onClick={() => {
+                    setRubroGuardado(false)
+                    setVertical(perfil.clave)
+                  }}
+                  className={`rounded-xl border p-3 text-left transition-colors ${
+                    activo
+                      ? 'border-primary/60 bg-primary/5'
+                      : 'border-border bg-background hover:bg-muted/50'
+                  }`}
+                >
+                  <span className="flex items-center gap-2 text-sm font-medium">
+                    <span
+                      className={`flex h-4 w-4 items-center justify-center rounded-full border ${
+                        activo ? 'border-primary bg-primary text-primary-foreground' : 'border-muted-foreground/40'
+                      }`}
+                    >
+                      {activo && <Check className="h-2.5 w-2.5" />}
+                    </span>
+                    {perfil.nombre}
+                  </span>
+                  <span className="mt-1 block pl-6 text-xs text-muted-foreground">
+                    {perfil.descripcion}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+
+          {vertical !== 'estetica' && (
+            <div className="space-y-2">
+              <label htmlFor="especialidad" className="text-sm font-medium">
+                {vertical === 'salud' ? 'Especialidad' : 'Área de práctica'}{' '}
+                <span className="font-normal text-muted-foreground">(opcional)</span>
+              </label>
+              <Input
+                id="especialidad"
+                value={specialty}
+                placeholder={vertical === 'salud' ? 'Ej. Cardiología' : 'Ej. Derecho laboral'}
+                onChange={(e) => {
+                  setRubroGuardado(false)
+                  setSpecialty(e.target.value)
+                }}
+              />
+              <p className="text-xs text-muted-foreground">
+                Solo se usa como texto de ayuda en tu página pública.
+              </p>
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center gap-3">
+            <Button
+              type="button"
+              onClick={guardarRubro}
+              disabled={
+                guardandoRubro ||
+                (vertical === negocio?.vertical && specialty.trim() === (negocio?.specialty ?? ''))
+              }
+            >
+              {guardandoRubro ? 'Guardando...' : 'Guardar tipo de negocio'}
+            </Button>
+            {rubroGuardado && (
+              <span className="text-sm text-muted-foreground" role="status">
+                Guardado
+              </span>
+            )}
+          </div>
+          <MensajeDeError error={errorRubro} />
+          {perfilActivo && (
+            <p className="text-xs text-muted-foreground">
+              En tu página, tus clientes van a ver "{perfilActivo.glosario.accion_reservar}" y
+              hablar de "{perfilActivo.glosario.cliente}".
             </p>
           )}
         </CardContent>

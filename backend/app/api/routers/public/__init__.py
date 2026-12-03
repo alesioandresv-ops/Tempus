@@ -13,6 +13,7 @@ from __future__ import annotations
 import datetime as dt
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from dataclasses import asdict
 from typing import Annotated
 from uuid import UUID
 
@@ -35,6 +36,9 @@ from app.api.routers.public.schemas import (
     BookingPaymentOut,
     BookingResponse,
     BusinessPublicInfo,
+    DefaultsVerticalOut,
+    GlosarioVerticalOut,
+    PerfilVerticalOut,
     ProfessionalPublicInfo,
     RescheduleRequest,
     ServicePublicInfo,
@@ -59,6 +63,7 @@ from app.modules.bookings.service import (
     create_booking,
     reschedule_booking,
 )
+from app.modules.businesses import verticales
 from app.modules.businesses.models import Business
 from app.modules.businesses.publicacion import es_publicable
 from app.modules.customers.models import Customer
@@ -80,6 +85,32 @@ router = APIRouter(
     tags=["public"],
     dependencies=[Depends(limit_public_per_ip)],
 )
+
+
+@router.get(
+    "/verticales",
+    response_model=list[PerfilVerticalOut],
+    summary="Rubros disponibles y su vocabulario",
+)
+async def listar_verticales() -> list[PerfilVerticalOut]:
+    """El catálogo que alimenta los selectores y las etiquetas de la interfaz.
+
+    Es público porque lo necesita el alta, el panel y la página de reserva antes de
+    que exista una sesión. No expone datos de ningún negocio: son presets.
+    """
+    return [
+        PerfilVerticalOut(
+            clave=perfil.clave.value,
+            nombre=perfil.nombre,
+            descripcion=perfil.descripcion,
+            glosario=GlosarioVerticalOut(**asdict(perfil.glosario)),
+            defaults=DefaultsVerticalOut(**asdict(perfil.defaults)),
+            mostrar_motivo=perfil.mostrar_motivo,
+            mostrar_cobertura=perfil.mostrar_cobertura,
+            ejemplos_servicios=list(perfil.ejemplos_servicios),
+        )
+        for perfil in verticales.PERFILES.values()
+    ]
 
 
 def _telefono_para_la_clave(telefono: str) -> str:
@@ -250,6 +281,8 @@ async def get_business_public_info(
         id=business.id,
         name=business.name,
         description=business.description,
+        vertical=business.vertical,
+        specialty=business.specialty,
         timezone=business.timezone,
         locale=business.locale,
         currency=business.currency,
@@ -628,6 +661,8 @@ async def create_booking_endpoint(
                 # pago sea aprobado, no de aca.
                 notificar=not requiere_pago,
                 awaiting_payment=requiere_pago,
+                motivo_consulta=request.motivo_consulta,
+                cobertura=request.cobertura,
             )
         except ValueError as e:
             # Todo `ValueError` de este camino --horario tomado, profesional que no

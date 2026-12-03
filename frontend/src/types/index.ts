@@ -1,7 +1,50 @@
+/** Claves de los rubros que atiende el producto. */
+export type Vertical = 'estetica' | 'salud' | 'profesional'
+
+/** Cómo se llama cada concepto en un rubro. Lo define el backend. */
+export interface GlosarioVertical {
+  negocio: string
+  profesional: string
+  profesionales: string
+  servicio: string
+  servicios: string
+  cliente: string
+  clientes: string
+  reserva: string
+  reservas: string
+  accion_reservar: string
+  cualquier_profesional: string
+}
+
+export interface DefaultsVertical {
+  slot_interval_minutes: number
+  min_lead_minutes: number
+  cancellation_window_minutes: number
+}
+
+/**
+ * Un preset de rubro tal como lo devuelve `GET /public/verticales`.
+ *
+ * El frontend **no** reimplementa estas etiquetas: las pide al backend para que
+ * agregar un rubro sea tocar un solo lugar.
+ */
+export interface VerticalProfile {
+  clave: Vertical
+  nombre: string
+  descripcion: string
+  glosario: GlosarioVertical
+  defaults: DefaultsVertical
+  mostrar_motivo: boolean
+  mostrar_cobertura: boolean
+  ejemplos_servicios: string[]
+}
+
 export interface Business {
   id: string
   name: string
   description: string | null
+  vertical: Vertical
+  specialty: string | null
   timezone: string
   locale: string
   currency: string
@@ -71,6 +114,12 @@ export interface BookingCreateRequest {
   ends_at: string
   local_date: string
   idempotency_key?: string | null
+  /**
+   * Datos operativos opcionales. No son historia clínica y no vuelven en la
+   * respuesta pública de la reserva: el link `/r/{token}` se comparte.
+   */
+  motivo_consulta?: string | null
+  cobertura?: string | null
   /** Token de Cloudflare Turnstile. Solo lo exige el backend con `TURNSTILE_ENABLED`. */
   turnstile_token?: string | null
 }
@@ -91,6 +140,10 @@ export interface BusinessRegisterRequest {
   password: string
   phone?: string | null
   timezone: string
+  /** Rubro del negocio. Define etiquetas, defaults y campos opcionales. */
+  vertical?: Vertical
+  /** Texto libre para el rubro de salud (especialidad, área). Solo copy. */
+  specialty?: string | null
   /** Token de Cloudflare Turnstile. Solo lo exige el backend con `TURNSTILE_ENABLED`. */
   turnstile_token?: string | null
 }
@@ -182,6 +235,8 @@ export interface Negocio {
   slug: string
   name: string
   description: string | null
+  vertical: Vertical
+  specialty: string | null
   timezone: string
   locale: string
   currency: string
@@ -206,6 +261,8 @@ export interface Negocio {
 export interface NegocioPatch {
   name?: string
   description?: string | null
+  vertical?: Vertical
+  specialty?: string | null
   timezone?: string
   locale?: string
   currency?: string
@@ -379,6 +436,8 @@ export interface ReservaDePanel {
   professional_id: string
   customer_id: string
   notes: string | null
+  motivo_consulta: string | null
+  cobertura: string | null
   cancel_reason: string | null
   cancelled_at: string | null
   created_at: string
@@ -467,6 +526,8 @@ export interface WalkinCreateRequest {
   customer_phone_e164: string
   starts_at: string
   notas?: string | null
+  motivo_consulta?: string | null
+  cobertura?: string | null
 }
 
 /** Un feriado del negocio: un día entero cerrado, con nombre. */
