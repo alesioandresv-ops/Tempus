@@ -201,6 +201,10 @@ export function ConfiguracionTab() {
         specialty: specialty.trim() || null,
       })
       await queryClient.invalidateQueries({ queryKey: ['negocio-propio'] })
+      // El glosario del panel (sidebar, pestañas, textos) sale de `perfil`, no de
+      // `negocio-propio`: sin esto el rubro se guarda pero las etiquetas siguen
+      // con el valor viejo hasta que venza el `staleTime`.
+      await queryClient.invalidateQueries({ queryKey: ['perfil'] })
       setRubroGuardado(true)
     } catch (e) {
       setErrorRubro(mensajeDeError(e))
@@ -488,8 +492,9 @@ export function ConfiguracionTab() {
           <MensajeDeError error={errorRubro} />
           {perfilActivo && (
             <p className="text-xs text-muted-foreground">
-              En tu página, tus clientes van a ver "{perfilActivo.glosario.accion_reservar}" y
-              hablar de "{perfilActivo.glosario.cliente}".
+              En tu página, tus {perfilActivo.glosario.clientes} van a ver "
+              {perfilActivo.glosario.accion_reservar}" y hablar de "
+              {perfilActivo.glosario.cliente}".
             </p>
           )}
         </CardContent>

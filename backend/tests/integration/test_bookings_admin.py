@@ -984,6 +984,10 @@ class TestFaseC:
         perfil = resp.json()
         assert perfil["business_id"] == str(BUSINESS)
         assert perfil["business_name"] == "Negocio Admin Bookings"
+        # El panel elige el glosario (paciente/consulta vs cliente/turno) con esto.
+        # Tiene que viajar en el perfil porque un profesional que solo ve su
+        # agenda tampoco tiene el scope de configuracion para pedirlo aparte.
+        assert perfil["vertical"] == "estetica"
 
 
 class TestFaseD:

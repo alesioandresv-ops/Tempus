@@ -25,7 +25,8 @@ import { Input } from '@/components/ui/input'
 import { IsotipoTempus } from '@/components/MarcaTempus'
 import { api } from '@/services/api'
 import { cn } from '@/lib/utils'
-import type { SessionProfile } from '@/types'
+import { etiqueta, palabra, usePerfilVertical } from '@/lib/verticales'
+import type { GlosarioVertical, SessionProfile } from '@/types'
 
 /*
  * El envoltorio visual del panel: sidebar oscuro + header, con el contenido real
@@ -93,6 +94,20 @@ export const NAV: readonly ItemDeNav[] = [
   { clave: 'configuracion', etiqueta: 'Configuración', icono: Settings },
 ] as const
 
+/**
+ * Qué palabra del glosario del rubro reemplaza la etiqueta fija de cada pestaña.
+ *
+ * Las que no figuran (Panel, Horarios, Bloqueos...) se llaman igual en los tres
+ * rubros. Un negocio de salud ve "Pacientes" y "Turnos"; uno de servicios
+ * profesionales, "Clientes" y "Reuniones", sin cambiar de componente.
+ */
+const GLOSARIO_DE_LA_PESTANA: Partial<Record<Pestana, keyof GlosarioVertical>> = {
+  bookings: 'reservas',
+  clientes: 'clientes',
+  services: 'servicios',
+  professionals: 'profesionales',
+}
+
 /** Un `?tab=` de la URL solo vale si nombra una pestaña conocida. */
 export function esPestana(valor: string | null): valor is Pestana {
   return valor !== null && NAV.some((item) => item.clave === valor)
@@ -132,6 +147,7 @@ export function AdminLayout({
   const [mobileAbierto, setMobileAbierto] = useState(false)
   const [termino, setTermino] = useState(busqueda)
   const navigate = useNavigate()
+  const g = usePerfilVertical()?.glosario
 
   /*
    * El buscador del header refleja el `?q=` de la URL. Va con efecto y no como valor
@@ -200,6 +216,7 @@ export function AdminLayout({
           {NAV.map((item) => {
             const Icono = item.icono
             const estaActiva = activa === item.clave
+            const campo = GLOSARIO_DE_LA_PESTANA[item.clave]
             return (
               <button
                 key={item.clave}
@@ -217,7 +234,9 @@ export function AdminLayout({
                 )}
               >
                 <Icono className="h-5 w-5 shrink-0" />
-                <span>{item.etiqueta}</span>
+                <span>
+                  {campo ? etiqueta(g, campo, item.etiqueta) : item.etiqueta}
+                </span>
               </button>
             )
           })}
@@ -252,8 +271,8 @@ export function AdminLayout({
             <Input
               value={termino}
               onChange={(e) => setTermino(e.target.value)}
-              placeholder="Buscar clientes por nombre o teléfono…"
-              aria-label="Buscar clientes"
+              placeholder={`Buscar ${palabra(g, 'clientes', 'clientes')} por nombre o teléfono…`}
+              aria-label={`Buscar ${palabra(g, 'clientes', 'clientes')}`}
               className="h-9 rounded-lg border-gray-200 bg-gray-50 pl-9"
             />
           </form>

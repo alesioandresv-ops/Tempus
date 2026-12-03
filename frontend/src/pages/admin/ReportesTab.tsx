@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { api } from '@/services/api'
+import { etiqueta, palabra, usePerfilVertical } from '@/lib/verticales'
 import { mensajeDeError, MensajeDeError } from './comun'
 
 /**
@@ -40,6 +41,7 @@ function mesActual(): string {
  * nunca se descarga un archivo vacío que parezca un reporte.
  */
 export function ReportesTab() {
+  const g = usePerfilVertical()?.glosario
   const [mes, setMes] = useState(mesActual())
   const [profesionalId, setProfesionalId] = useState('')
   const [estado, setEstado] = useState('')
@@ -97,9 +99,11 @@ export function ReportesTab() {
       <CardHeader>
         <CardTitle>Reportes mensuales</CardTitle>
         <CardDescription>
-          Descargá las reservas del mes elegido. El Excel incluye una hoja
-          "Resumen" con los ingresos (turnos confirmados o completados) y las
-          canceladas, por profesional y por servicio.
+          Descargá el reporte de {palabra(g, 'reservas', 'reservas')} del mes
+          elegido. El Excel incluye una hoja "Resumen" con los ingresos (solo
+          con estado confirmado o completado) y las canceladas, por{' '}
+          {palabra(g, 'profesional', 'profesional')} y por{' '}
+          {palabra(g, 'servicio', 'servicio')}.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -116,7 +120,9 @@ export function ReportesTab() {
             />
           </label>
           <label className="block space-y-1">
-            <span className="text-sm font-medium">Profesional</span>
+            <span className="text-sm font-medium">
+              {etiqueta(g, 'profesional', 'Profesional')}
+            </span>
             <select
               className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
               value={profesionalId}

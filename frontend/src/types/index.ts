@@ -209,6 +209,11 @@ export interface SessionProfile {
   user_id: string
   business_id: string
   business_name: string | null
+  /**
+   * Rubro del negocio. El panel lo usa para pedir el glosario correcto; es
+   * `null` si el negocio ya no existe, igual que `business_name`.
+   */
+  vertical: Vertical | null
   role: string
   scopes: string[]
   is_admin: boolean

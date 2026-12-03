@@ -18,7 +18,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { api } from '@/services/api'
-import { perfilDe, useVerticales } from '@/lib/verticales'
+import { etiqueta, palabra, perfilDe, usePerfilVertical, useVerticales } from '@/lib/verticales'
 import type { ReservaDePanel } from '@/types'
 import {
   DURACIONES,
@@ -79,6 +79,7 @@ function enlaceRecordatorio(r: ReservaDePanel): string | null {
  */
 export function ReservasTab() {
   const queryClient = useQueryClient()
+  const g = usePerfilVertical()?.glosario
 
   // --- Filtros ---
   const [desde, setDesde] = useState('')
@@ -159,7 +160,7 @@ export function ReservasTab() {
             <label className="block space-y-1">
               <span className="text-sm font-medium">Búsqueda</span>
               <Input
-                placeholder="Nombre o teléfono del cliente"
+                placeholder={`Nombre o teléfono del ${palabra(g, 'cliente', 'cliente')}`}
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && aplicarFiltros()}
@@ -174,7 +175,9 @@ export function ReservasTab() {
               <Input type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} />
             </label>
             <label className="block space-y-1">
-              <span className="text-sm font-medium">Profesional</span>
+              <span className="text-sm font-medium">
+                {etiqueta(g, 'profesional', 'Profesional')}
+              </span>
               <select
                 className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                 value={profesionalId}
@@ -216,29 +219,31 @@ export function ReservasTab() {
       <Card>
         <CardHeader className="flex flex-row items-start justify-between gap-4 space-y-0">
           <div className="space-y-1.5">
-            <CardTitle>Reservas</CardTitle>
+            <CardTitle>{etiqueta(g, 'reservas', 'Reservas')}</CardTitle>
             <CardDescription>
               {total > 0
-                ? `${comienzo}–${fin} de ${total} reservas`
-                : 'Sin reservas para los filtros elegidos.'}
+                ? `${comienzo}–${fin} de ${total} ${palabra(g, 'reservas', 'reservas')}`
+                : `Sin ${palabra(g, 'reservas', 'reservas')} para los filtros elegidos.`}
             </CardDescription>
           </div>
           <Button size="sm" onClick={() => setWalkinAbierto(true)}>
-            Registrar walk-in
+            Registrar sin {palabra(g, 'reserva', 'reserva')}
           </Button>
         </CardHeader>
         <CardContent>
           {isLoading ? (
-            <p className="text-sm text-muted-foreground">Cargando reservas...</p>
+            <p className="text-sm text-muted-foreground">
+              Cargando {palabra(g, 'reservas', 'reservas')}...
+            </p>
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>Fecha</TableHead>
                   <TableHead>Hora</TableHead>
-                  <TableHead>Cliente</TableHead>
-                  <TableHead>Servicio</TableHead>
-                  <TableHead>Profesional</TableHead>
+                  <TableHead>{etiqueta(g, 'cliente', 'Cliente')}</TableHead>
+                  <TableHead>{etiqueta(g, 'servicio', 'Servicio')}</TableHead>
+                  <TableHead>{etiqueta(g, 'profesional', 'Profesional')}</TableHead>
                   <TableHead>Precio</TableHead>
                   <TableHead>Estado</TableHead>
                   <TableHead className="text-right">Acciones</TableHead>
@@ -288,7 +293,7 @@ export function ReservasTab() {
                               href={wa}
                               target="_blank"
                               rel="noreferrer"
-                              title="Enviar recordatorio por WhatsApp al cliente"
+                              title={`Enviar recordatorio por WhatsApp al ${palabra(g, 'cliente', 'cliente')}`}
                               className="inline-flex h-8 items-center justify-center gap-1.5 rounded-md bg-[#25D366] px-2.5 text-xs font-semibold text-white transition-colors hover:brightness-110"
                             >
                               <svg viewBox="0 0 24 24" fill="currentColor" className="h-3.5 w-3.5" aria-hidden="true">
@@ -316,7 +321,7 @@ export function ReservasTab() {
                           disabled={r.status === 'cancelled'}
                           onClick={() => {
                             const motivo = window.prompt(
-                              `Motivo de la cancelación de ${r.cliente_nombre ?? 'la reserva'} (opcional):`
+                              `${r.cliente_nombre ? `Motivo de la cancelación de ${r.cliente_nombre}` : 'Motivo de la cancelación'} (opcional):`
                             )
                             if (motivo === null) return
                             cancelar.mutate({ id: r.id, motivo: motivo || undefined })
@@ -378,6 +383,7 @@ function ReprogramarModal({
   onCerrar: () => void
   onExito: () => void
 }) {
+  const g = usePerfilVertical()?.glosario
   const actual = new Date(reserva.starts_at)
   const actualLocal = Number.isNaN(actual.getTime())
     ? ''
@@ -407,10 +413,13 @@ function ReprogramarModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
       <div className="w-full max-w-md space-y-4 rounded-lg border bg-background p-6 shadow-lg">
-        <h2 className="text-lg font-semibold">Reprogramar reserva</h2>
+        <h2 className="text-lg font-semibold">
+          Reprogramar {palabra(g, 'reserva', 'reserva')}
+        </h2>
         <p className="text-sm text-muted-foreground">
-          {reserva.cliente_nombre ?? 'Cliente'} · {reserva.servicio_nombre ?? 'Servicio'} ·{' '}
-          hoy {formatearFechaHora(reserva.starts_at)}
+          {reserva.cliente_nombre ?? etiqueta(g, 'cliente', 'Cliente')} ·{' '}
+          {reserva.servicio_nombre ?? etiqueta(g, 'servicio', 'Servicio')} · hoy{' '}
+          {formatearFechaHora(reserva.starts_at)}
         </p>
         <label className="block space-y-1">
           <span className="text-sm font-medium">Nuevo inicio</span>
@@ -507,6 +516,7 @@ function WalkinModal({ onCerrar, onExito }: { onCerrar: () => void; onExito: () 
   const { data: negocio } = useQuery({ queryKey: ['negocio-propio'], queryFn: api.obtenerNegocio })
   const { data: perfiles } = useVerticales()
   const perfil = perfilDe(negocio?.vertical, perfiles)
+  const g = perfil?.glosario
 
   const serviciosActivos = (servicios ?? []).filter((s) => s.is_active)
   const profesionalesActivos = (profesionales ?? []).filter((p) => p.is_active)
@@ -553,20 +563,25 @@ function WalkinModal({ onCerrar, onExito }: { onCerrar: () => void; onExito: () 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
       <div className="w-full max-w-md space-y-4 rounded-lg border bg-background p-6 shadow-lg">
-        <h2 className="text-lg font-semibold">Registrar walk-in</h2>
+        <h2 className="text-lg font-semibold">
+          Registrar sin {palabra(g, 'reserva', 'reserva')}
+        </h2>
         <p className="text-sm text-muted-foreground">
-          Para el cliente que llegó sin reserva. No envía recordatorios por WhatsApp: ya está
-          acá.
+          Para el {palabra(g, 'cliente', 'cliente')} que llegó sin{' '}
+          {palabra(g, 'reserva', 'reserva')}. No envía recordatorios por WhatsApp: ya
+          está acá.
         </p>
 
         <label className="block space-y-1">
-          <span className="text-sm font-medium">Servicio</span>
+          <span className="text-sm font-medium">{etiqueta(g, 'servicio', 'Servicio')}</span>
           <select
             className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
             value={serviceId}
             onChange={(e) => setServiceId(e.target.value)}
           >
-            <option value="">Elegí un servicio…</option>
+            <option value="">
+              Seleccionar…
+            </option>
             {serviciosActivos.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name} · {s.duration_minutes} min
@@ -596,13 +611,17 @@ function WalkinModal({ onCerrar, onExito }: { onCerrar: () => void; onExito: () 
         </label>
 
         <label className="block space-y-1">
-          <span className="text-sm font-medium">Profesional</span>
+          <span className="text-sm font-medium">
+            {etiqueta(g, 'profesional', 'Profesional')}
+          </span>
           <select
             className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
             value={professionalId}
             onChange={(e) => setProfessionalId(e.target.value)}
           >
-            <option value="">Automático (el que esté libre)</option>
+            <option value="">
+              {perfil?.glosario.cualquier_profesional ?? 'Automático (el que esté libre)'}
+            </option>
             {profesionalesActivos.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.display_name}

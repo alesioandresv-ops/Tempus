@@ -198,12 +198,22 @@ async def mi_perfil(principal: Annotated[Principal, Depends(require_scopes())], 
     a `businesses` y es `None` si el negocio ya no existe: el perfil no debe 404 por
     eso. Lo muestra el header del panel para que un admin logueado en el negocio
     equivocado lo note, y el frontend lo oculta si llega `None`.
+
+    `vertical` viaja en el perfil porque **el panel entero depende de el** para
+    elegir el glosario (turnos/reuniones, cliente/paciente) y no exige el scope de
+    configuracion: un profesional que solo ve su agenda tambien necesita las
+    etiquetas correctas. Es `None` en el mismo caso que `business_name`.
     """
-    nombre = await sesion.scalar(select(Business.name).where(Business.id == principal.business_id))
+    fila = (
+        await sesion.execute(
+            select(Business.name, Business.vertical).where(Business.id == principal.business_id)
+        )
+    ).first()
     return {
         "user_id": str(principal.user_id),
         "business_id": str(principal.business_id),
-        "business_name": nombre,
+        "business_name": fila.name if fila else None,
+        "vertical": fila.vertical if fila else None,
         "role": str(principal.role),
         "scopes": sorted(principal.scopes),
         "is_admin": _es_admin(principal),

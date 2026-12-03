@@ -18,6 +18,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { api } from '@/services/api'
+import { etiqueta, palabra, usePerfilVertical } from '@/lib/verticales'
 import type { ClienteDePanel, ReservaDePanel } from '@/types'
 import {
   ETIQUETAS_ESTADO,
@@ -45,6 +46,7 @@ const LIMITE = 50
  * por el estado de la anterior.
  */
 export function ClientesTab({ busquedaInicial = '' }: { busquedaInicial?: string }) {
+  const g = usePerfilVertical()?.glosario
   const [busqueda, setBusqueda] = useState(busquedaInicial)
   const [busquedaAplicada, setBusquedaAplicada] = useState(busquedaInicial.trim())
   const [detalle, setDetalle] = useState<ClienteDePanel | null>(null)
@@ -73,11 +75,13 @@ export function ClientesTab({ busquedaInicial = '' }: { busquedaInicial?: string
     <div className="space-y-4">
       <Card>
         <CardHeader>
-          <CardTitle>Clientes</CardTitle>
+          <CardTitle>{etiqueta(g, 'clientes', 'Clientes')}</CardTitle>
           <CardDescription>
-            El historial se arma desde las reservas: cuántas veces vino, cuánto
-            gastó en turnos confirmados o completados y con quién se atiende
-            más. Click en una fila para ver el detalle completo.
+            El historial se arma a partir del registro de{' '}
+            {palabra(g, 'reservas', 'reservas')}: cuántas veces vino, cuánto
+            gastó en {palabra(g, 'reservas', 'reservas')} con estado confirmado
+            o completado y con quién se atiende más. Click en una fila para ver
+            el detalle completo.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -85,7 +89,7 @@ export function ClientesTab({ busquedaInicial = '' }: { busquedaInicial?: string
             <label className="block space-y-1">
               <span className="text-sm font-medium">Búsqueda</span>
               <Input
-                placeholder="Nombre o teléfono del cliente"
+                placeholder={`Nombre o teléfono del ${palabra(g, 'cliente', 'cliente')}`}
                 value={busqueda}
                 onChange={(e) => setBusqueda(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && aplicar()}
@@ -106,22 +110,26 @@ export function ClientesTab({ busquedaInicial = '' }: { busquedaInicial?: string
           <CardTitle>Historial</CardTitle>
           <CardDescription>
             {clientes && clientes.length === 0
-              ? 'Sin clientes para la búsqueda elegida.'
-              : `${clientes?.length ?? 0} clientes${busquedaAplicada ? ` que matchean "${busquedaAplicada}"` : ''}`}
+              ? `Sin ${palabra(g, 'clientes', 'clientes')} para la búsqueda elegida.`
+              : `${clientes?.length ?? 0} ${palabra(g, 'clientes', 'clientes')}${busquedaAplicada ? ` que matchean "${busquedaAplicada}"` : ''}`}
           </CardDescription>
         </CardHeader>
         <CardContent>
           {isLoading ? (
-            <p className="text-sm text-muted-foreground">Cargando clientes...</p>
+            <p className="text-sm text-muted-foreground">
+              Cargando {palabra(g, 'clientes', 'clientes')}...
+            </p>
           ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Cliente</TableHead>
-                  <TableHead>Reservas</TableHead>
+                  <TableHead>{etiqueta(g, 'cliente', 'Cliente')}</TableHead>
+                  <TableHead>{etiqueta(g, 'reservas', 'Reservas')}</TableHead>
                   <TableHead>Total gastado</TableHead>
                   <TableHead>Última visita</TableHead>
-                  <TableHead>Profesional frecuente</TableHead>
+                  <TableHead>
+                    {etiqueta(g, 'profesional', 'Profesional')} frecuente
+                  </TableHead>
                   <TableHead className="text-right">Acciones</TableHead>
                 </TableRow>
               </TableHeader>
@@ -180,6 +188,7 @@ function HistorialModal({
   cliente: ClienteDePanel
   onCerrar: () => void
 }) {
+  const g = usePerfilVertical()?.glosario
   const { data: pagina, isLoading, isError, error } = useQuery({
     queryKey: ['historial-cliente', cliente.id],
     queryFn: () => api.historialCliente(cliente.id, { limite: LIMITE }),
@@ -203,7 +212,7 @@ function HistorialModal({
             </h2>
             <p className="text-sm text-muted-foreground">
               {formatearTelefono(cliente.phone_e164) || 'Sin teléfono'} ·{' '}
-              {cliente.total_reservas} reservas ·{' '}
+              {cliente.total_reservas} {palabra(g, 'reservas', 'reservas')} ·{' '}
               {formatearPrecio(cliente.total_gastado)} gastados
             </p>
             <p className="text-sm text-muted-foreground">
@@ -221,14 +230,16 @@ function HistorialModal({
         {isLoading ? (
           <p className="text-sm text-muted-foreground">Cargando historial...</p>
         ) : reservas.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Sin reservas registradas.</p>
+          <p className="text-sm text-muted-foreground">
+            Sin {palabra(g, 'reservas', 'reservas')} en el historial.
+          </p>
         ) : (
           <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>Fecha</TableHead>
-                <TableHead>Profesional</TableHead>
-                <TableHead>Servicio</TableHead>
+                <TableHead>{etiqueta(g, 'profesional', 'Profesional')}</TableHead>
+                <TableHead>{etiqueta(g, 'servicio', 'Servicio')}</TableHead>
                 <TableHead>Precio</TableHead>
                 <TableHead>Estado</TableHead>
               </TableRow>

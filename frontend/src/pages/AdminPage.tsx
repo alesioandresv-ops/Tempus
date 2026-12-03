@@ -49,6 +49,12 @@ import { AdminLayout, esPestana, type Pestana } from './admin/AdminLayout'
 import { PanelTab } from './admin/PanelTab'
 import { PagosTab } from './admin/PagosTab'
 import { AvisoCobertura, CLAVE_COBERTURA } from './admin/AvisoCobertura'
+import {
+  etiqueta,
+  palabra,
+  PerfilVerticalProvider,
+  usePerfilVertical,
+} from '@/lib/verticales'
 
 /**
  * Panel de administración del negocio (Fase 4 + Fase C).
@@ -311,6 +317,7 @@ function ServicioFormulario({
  * muestra como un guion: poner "Nadie" antes de saberlo seria una mentira.
  */
 function CoberturaDeServicio({ n }: { n: number | undefined }) {
+  const g = usePerfilVertical()?.glosario
   if (n === undefined) {
     return <span className="text-xs text-muted-foreground">—</span>
   }
@@ -319,13 +326,14 @@ function CoberturaDeServicio({ n }: { n: number | undefined }) {
   }
   return (
     <span className="text-xs font-medium text-green-600">
-      {n} {n === 1 ? 'profesional' : 'profesionales'}
+      {n} {n === 1 ? palabra(g, 'profesional', 'profesional') : palabra(g, 'profesionales', 'profesionales')}
     </span>
   )
 }
 
 function ServiciosTab() {
   const queryClient = useQueryClient()
+  const g = usePerfilVertical()?.glosario
   const [editando, setEditando] = useState<PanelService | 'nuevo' | null>(null)
 
   const { data: servicios, isLoading } = useQuery({
@@ -361,10 +369,10 @@ function ServiciosTab() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Servicios</CardTitle>
+        <CardTitle>{etiqueta(g, 'servicios', 'Servicios')}</CardTitle>
         <CardDescription>
-          Catálogo de lo que se reserva. Archivar saca el servicio de la
-          reserva online y lo deja en la historia.
+          Catálogo de lo que se reserva. Archivar quita de la agenda online y
+          conserva en la historia.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -373,7 +381,9 @@ function ServiciosTab() {
             variant={editando === 'nuevo' ? 'default' : 'outline'}
             onClick={() => setEditando(editando === 'nuevo' ? null : 'nuevo')}
           >
-            {editando === 'nuevo' ? 'Cancelar' : 'Agregar servicio'}
+            {editando === 'nuevo'
+              ? 'Cancelar'
+              : `Agregar ${palabra(g, 'servicio', 'servicio')}`}
           </Button>
         </div>
 
@@ -387,10 +397,13 @@ function ServiciosTab() {
         )}
 
         {isLoading ? (
-          <p className="text-sm text-muted-foreground">Cargando servicios...</p>
+          <p className="text-sm text-muted-foreground">
+            Cargando {palabra(g, 'servicios', 'servicios')}...
+          </p>
         ) : !servicios || servicios.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            Sin servicios. Crea el primero para empezar a recibir reservas.
+            Todavía no hay {palabra(g, 'servicios', 'servicios')}. Empezá por el
+            botón «Agregar {palabra(g, 'servicio', 'servicio')}».
           </p>
         ) : (
           <Table>
@@ -449,7 +462,7 @@ function ServiciosTab() {
                         onClick={() => {
                           if (
                             window.confirm(
-                              `Archivar "${s.name}"? Saldrá de la reserva online, pero sus reservas pasadas quedan intactas.`
+                              `Archivar "${s.name}"? Saldrá de la agenda online, pero sus ${palabra(g, 'reservas', 'reservas')} anteriores no se tocan.`
                             )
                           ) {
                             archivar.mutate(s.id)
@@ -511,6 +524,7 @@ function ProfesionalFormulario({
   onCerrar: () => void
 }) {
   const queryClient = useQueryClient()
+  const g = usePerfilVertical()?.glosario
   const [error, setError] = useState<string | null>(null)
 
   const {
@@ -564,7 +578,11 @@ function ProfesionalFormulario({
   return (
     <Card className="mb-6">
       <CardHeader>
-        <CardTitle>{inicial ? 'Editar profesional' : 'Nuevo profesional'}</CardTitle>
+        <CardTitle>
+          {inicial
+            ? `Editar ${palabra(g, 'profesional', 'profesional')}`
+            : `Nuevo ${palabra(g, 'profesional', 'profesional')}`}
+        </CardTitle>
         <CardDescription>
           Las personas que atienden. La mayoría no necesita login: solo se
           cargan para la agenda.
@@ -600,7 +618,9 @@ function ProfesionalFormulario({
           <MensajeDeError error={error} />
           <div className="flex gap-2">
             <Button type="submit" disabled={mutation.isPending}>
-              {inicial ? 'Guardar cambios' : 'Crear profesional'}
+              {inicial
+                ? 'Guardar cambios'
+                : `Crear ${palabra(g, 'profesional', 'profesional')}`}
             </Button>
             <Button type="button" variant="outline" onClick={onCerrar}>
               Cancelar
@@ -623,6 +643,7 @@ function ProfesionalFormulario({
  */
 function EditorServiciosProfesional({ profesional }: { profesional: PanelProfessional }) {
   const queryClient = useQueryClient()
+  const g = usePerfilVertical()?.glosario
 
   const { data: servicios } = useQuery({
     queryKey: ['servicios'],
@@ -717,11 +738,14 @@ function EditorServiciosProfesional({ profesional }: { profesional: PanelProfess
   return (
     <Card className="mt-4">
       <CardHeader>
-        <CardTitle>Servicios de {profesional.display_name}</CardTitle>
+        <CardTitle>
+          {etiqueta(g, 'servicios', 'Servicios')} de {profesional.display_name}
+        </CardTitle>
         <CardDescription>
-          Qué servicios atiende. Un servicio nuevo se asigna solo a todos:
-          destildá acá los que esta persona no haga. Guardar reemplaza la lista
-          completa.
+          Qué {palabra(g, 'servicios', 'servicios')} atiende. Cada{' '}
+          {palabra(g, 'servicio', 'servicio')} se asigna automáticamente a todo
+          el equipo: destildá acá lo que esta persona no haga. Guardar reemplaza
+          la lista completa.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
@@ -729,13 +753,14 @@ function EditorServiciosProfesional({ profesional }: { profesional: PanelProfess
           <p className="text-sm text-muted-foreground">Cargando asignaciones...</p>
         ) : servicios.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            Crea servicios antes de asignarlos.
+            Primero cargá {palabra(g, 'servicios', 'servicios')}: después se
+            asignan.
           </p>
         ) : (
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Servicio</TableHead>
+                <TableHead>{etiqueta(g, 'servicio', 'Servicio')}</TableHead>
                 <TableHead>Duración custom</TableHead>
                 <TableHead>Precio custom</TableHead>
               </TableRow>
@@ -811,6 +836,7 @@ function EditorServiciosProfesional({ profesional }: { profesional: PanelProfess
 
 function ProfesionalesTab() {
   const queryClient = useQueryClient()
+  const g = usePerfilVertical()?.glosario
   const [editando, setEditando] = useState<PanelProfessional | 'nuevo' | null>(null)
   const [gestionandoServicios, setGestionandoServicios] = useState<string | null>(null)
 
@@ -843,10 +869,10 @@ function ProfesionalesTab() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Profesionales</CardTitle>
+        <CardTitle>{etiqueta(g, 'profesionales', 'Profesionales')}</CardTitle>
         <CardDescription>
-          El equipo. Archivar saca a la persona de la reserva online; su
-          cuenta de acceso, si tiene, sobrevive al archivado.
+          El equipo. Archivar saca a la persona de la agenda online; su cuenta
+          de acceso, si tiene, sobrevive al archivado.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -855,7 +881,9 @@ function ProfesionalesTab() {
             variant={editando === 'nuevo' ? 'default' : 'outline'}
             onClick={() => setEditando(editando === 'nuevo' ? null : 'nuevo')}
           >
-            {editando === 'nuevo' ? 'Cancelar' : 'Agregar profesional'}
+            {editando === 'nuevo'
+              ? 'Cancelar'
+              : `Agregar ${palabra(g, 'profesional', 'profesional')}`}
           </Button>
         </div>
 
@@ -871,10 +899,14 @@ function ProfesionalesTab() {
         )}
 
         {isLoading ? (
-          <p className="text-sm text-muted-foreground">Cargando profesionales...</p>
+          <p className="text-sm text-muted-foreground">
+            Cargando {palabra(g, 'profesionales', 'profesionales')}...
+          </p>
         ) : !profesionales || profesionales.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            Sin profesionales. Crea el primero para empezar a asignar servicios.
+            Todavía no hay {palabra(g, 'profesionales', 'profesionales')}.
+            Empezá por el botón «Agregar{' '}
+            {palabra(g, 'profesional', 'profesional')}».
           </p>
         ) : (
           <Table>
@@ -920,7 +952,7 @@ function ProfesionalesTab() {
                           )
                         }
                       >
-                        Servicios
+                        {etiqueta(g, 'servicios', 'Servicios')}
                       </Button>
                       <Button
                         variant="outline"
@@ -1391,37 +1423,39 @@ export default function AdminPage() {
   })
 
   return (
-    <AdminLayout
-      activa={activeTab}
-      onSeleccionar={setActiveTab}
-      perfil={perfil}
-      busqueda={busqueda}
-      onBuscar={buscar}
-    >
-      <BloqueoVencimiento />
-      <AvisoCobertura />
-      {activeTab === 'panel' && (
-        <PanelTab onIrAReservas={() => setActiveTab('bookings')} />
-      )}
-      {activeTab === 'bookings' && <ReservasTab />}
-      {/*
-       * La `key` remonta Clientes cada vez que cambia la busqueda del header. Sin
-       * ella, buscar dos veces seguidas desde otra pestaña dejaria el input con el
-       * termino viejo: el estado local solo se siembra al montar, y ya estaria montado.
-       */}
-      {activeTab === 'clientes' && (
-        <ClientesTab key={busqueda} busquedaInicial={busqueda} />
-      )}
-      {activeTab === 'services' && <ServiciosTab />}
-      {activeTab === 'professionals' && <ProfesionalesTab />}
-      {activeTab === 'schedules' && <HorariosTab />}
-      {activeTab === 'bloqueos' && <BloqueosTab />}
-      {activeTab === 'feriados' && <FeriadosTab />}
-      {activeTab === 'vacaciones' && <VacacionesTab />}
-      {activeTab === 'estadisticas' && <EstadisticasTab />}
-      {activeTab === 'reportes' && <ReportesTab />}
-      {activeTab === 'pagos' && <PagosTab />}
-      {activeTab === 'configuracion' && <ConfiguracionTab />}
-    </AdminLayout>
+    <PerfilVerticalProvider vertical={perfil?.vertical}>
+      <AdminLayout
+        activa={activeTab}
+        onSeleccionar={setActiveTab}
+        perfil={perfil}
+        busqueda={busqueda}
+        onBuscar={buscar}
+      >
+        <BloqueoVencimiento />
+        <AvisoCobertura />
+        {activeTab === 'panel' && (
+          <PanelTab onIrAReservas={() => setActiveTab('bookings')} />
+        )}
+        {activeTab === 'bookings' && <ReservasTab />}
+        {/*
+         * La `key` remonta Clientes cada vez que cambia la busqueda del header. Sin
+         * ella, buscar dos veces seguidas desde otra pestaña dejaria el input con el
+         * termino viejo: el estado local solo se siembra al montar, y ya estaria montado.
+         */}
+        {activeTab === 'clientes' && (
+          <ClientesTab key={busqueda} busquedaInicial={busqueda} />
+        )}
+        {activeTab === 'services' && <ServiciosTab />}
+        {activeTab === 'professionals' && <ProfesionalesTab />}
+        {activeTab === 'schedules' && <HorariosTab />}
+        {activeTab === 'bloqueos' && <BloqueosTab />}
+        {activeTab === 'feriados' && <FeriadosTab />}
+        {activeTab === 'vacaciones' && <VacacionesTab />}
+        {activeTab === 'estadisticas' && <EstadisticasTab />}
+        {activeTab === 'reportes' && <ReportesTab />}
+        {activeTab === 'pagos' && <PagosTab />}
+        {activeTab === 'configuracion' && <ConfiguracionTab />}
+      </AdminLayout>
+    </PerfilVerticalProvider>
   )
 }

@@ -20,6 +20,11 @@ import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { api } from '@/services/api'
 import { cn } from '@/lib/utils'
+import {
+  etiqueta as capitalizar,
+  palabra,
+  usePerfilVertical,
+} from '@/lib/verticales'
 import type { ReservaDePanel } from '@/types'
 import {
   ETIQUETAS_ESTADO,
@@ -109,6 +114,7 @@ function Kpi({ etiqueta, valor, detalle, icono: Icono, tono }: KpiProps) {
 }
 
 export function PanelTab({ onIrAReservas }: { onIrAReservas?: () => void }) {
+  const g = usePerfilVertical()?.glosario
   const hoy = isoLocal(new Date())
   const hace30 = isoLocal(new Date(Date.now() - 30 * 24 * 60 * 60 * 1000))
 
@@ -208,13 +214,14 @@ export function PanelTab({ onIrAReservas }: { onIrAReservas?: () => void }) {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Panel</h1>
         <p className="text-sm text-muted-foreground">
-          Cómo viene el negocio: hoy, los próximos turnos y los últimos 30 días.
+          Cómo viene el negocio: hoy, los próximos{' '}
+          {palabra(g, 'reservas', 'turnos')} y los últimos 30 días.
         </p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Kpi
-          etiqueta="Turnos de hoy"
+          etiqueta={`${capitalizar(g, 'reservas', 'Turnos')} de hoy`}
           valor={deHoy.isLoading ? '…' : String(turnosHoy)}
           detalle="Agendados para hoy"
           icono={Calendar}
@@ -228,7 +235,7 @@ export function PanelTab({ onIrAReservas }: { onIrAReservas?: () => void }) {
           tono="bg-green-50 text-green-600"
         />
         <Kpi
-          etiqueta="Reservas"
+          etiqueta={capitalizar(g, 'reservas', 'Reservas')}
           valor={estadisticas.isLoading ? '…' : String(stats?.total_reservas ?? 0)}
           detalle="Últimos 30 días"
           icono={Ticket}
@@ -249,9 +256,12 @@ export function PanelTab({ onIrAReservas }: { onIrAReservas?: () => void }) {
             <div className="space-y-1">
               <CardTitle className="flex items-center gap-2 text-lg">
                 <Clock className="h-5 w-5 text-muted-foreground" />
-                Próximos turnos
+                Lo que viene
               </CardTitle>
-              <CardDescription>Confirmados o en espera que todavía no terminaron.</CardDescription>
+              <CardDescription>
+                {capitalizar(g, 'reservas', 'Turnos')} con estado confirmado o en
+                espera que todavía no terminó.
+              </CardDescription>
             </div>
             {onIrAReservas && (
               <Button variant="ghost" size="sm" onClick={onIrAReservas}>
@@ -264,7 +274,7 @@ export function PanelTab({ onIrAReservas }: { onIrAReservas?: () => void }) {
               <p className="text-sm text-muted-foreground">Cargando…</p>
             ) : proximosOrdenados.length === 0 ? (
               <p className="text-sm text-muted-foreground">
-                No hay turnos próximos agendados.
+                La agenda no tiene {palabra(g, 'reservas', 'turnos')} por venir.
               </p>
             ) : (
               <ul className="divide-y">
@@ -275,10 +285,10 @@ export function PanelTab({ onIrAReservas }: { onIrAReservas?: () => void }) {
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">
-                        {r.cliente_nombre ?? 'Cliente'}
+                        {r.cliente_nombre ?? capitalizar(g, 'cliente', 'Cliente')}
                       </p>
                       <p className="truncate text-xs text-muted-foreground">
-                        {r.servicio_nombre ?? 'Servicio'}
+                        {r.servicio_nombre ?? capitalizar(g, 'servicio', 'Servicio')}
                         {r.profesional_nombre ? ` • ${r.profesional_nombre}` : ''}
                       </p>
                     </div>
@@ -294,7 +304,7 @@ export function PanelTab({ onIrAReservas }: { onIrAReservas?: () => void }) {
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">
               <BarChart3 className="h-5 w-5 text-muted-foreground" />
-              Servicios más pedidos
+              Lo más pedido
             </CardTitle>
             <CardDescription>Últimos 30 días.</CardDescription>
           </CardHeader>
@@ -303,7 +313,7 @@ export function PanelTab({ onIrAReservas }: { onIrAReservas?: () => void }) {
               <p className="text-sm text-muted-foreground">Cargando…</p>
             ) : serviciosTop.length === 0 ? (
               <p className="text-sm text-muted-foreground">
-                Sin turnos en los últimos 30 días.
+                Sin {palabra(g, 'reservas', 'turnos')} en los últimos 30 días.
               </p>
             ) : (
               <ul className="space-y-4">
@@ -312,7 +322,10 @@ export function PanelTab({ onIrAReservas }: { onIrAReservas?: () => void }) {
                     <div className="flex items-center justify-between text-sm">
                       <span className="truncate font-medium">{nombre}</span>
                       <span className="text-muted-foreground">
-                        {cantidad} {cantidad === 1 ? 'turno' : 'turnos'}
+                        {cantidad}{' '}
+                        {cantidad === 1
+                          ? palabra(g, 'reserva', 'turno')
+                          : palabra(g, 'reservas', 'turnos')}
                       </span>
                     </div>
                     <Progress
@@ -335,7 +348,11 @@ export function PanelTab({ onIrAReservas }: { onIrAReservas?: () => void }) {
           </CardTitle>
           <CardDescription>
             {equipo.data
-              ? `${equipo.data.length} ${equipo.data.length === 1 ? 'profesional' : 'profesionales'} cargados.`
+              ? `${equipo.data.length} ${
+                  equipo.data.length === 1
+                    ? palabra(g, 'profesional', 'profesional')
+                    : palabra(g, 'profesionales', 'profesionales')
+                } en el equipo.`
               : 'Quiénes atienden en el negocio.'}
           </CardDescription>
         </CardHeader>
@@ -344,7 +361,8 @@ export function PanelTab({ onIrAReservas }: { onIrAReservas?: () => void }) {
             <p className="text-sm text-muted-foreground">Cargando…</p>
           ) : (equipo.data?.length ?? 0) === 0 ? (
             <p className="text-sm text-muted-foreground">
-              Todavía no hay profesionales cargados.
+              Todavía no hay {palabra(g, 'profesionales', 'profesionales')} en el
+              equipo.
             </p>
           ) : (
             <ul className="flex flex-wrap gap-2">

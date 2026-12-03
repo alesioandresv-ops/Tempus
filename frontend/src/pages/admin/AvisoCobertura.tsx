@@ -4,6 +4,7 @@ import { AlertTriangle } from 'lucide-react'
 import { buttonVariants } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { api } from '@/services/api'
+import { palabra, usePerfilVertical } from '@/lib/verticales'
 
 /**
  * Clave de la consulta de cobertura (`GET /business/cobertura`).
@@ -31,6 +32,7 @@ export const CLAVE_COBERTURA = ['panel', 'cobertura']
  * No es un conteo propio del frontend: si divergieran, el aviso mentiria.
  */
 export function AvisoCobertura() {
+  const g = usePerfilVertical()?.glosario
   const { data: cobertura } = useQuery({
     queryKey: CLAVE_COBERTURA,
     queryFn: api.obtenerCobertura,
@@ -53,13 +55,14 @@ export function AvisoCobertura() {
           <div>
             <p className="font-semibold">
               {sinNadie.length === 1
-                ? 'Un servicio no tiene a nadie que lo atienda'
-                : `${sinNadie.length} servicios no tienen a nadie que los atienda`}
+                ? `Hay 1 ${palabra(g, 'servicio', 'servicio')} sin ${palabra(g, 'profesional', 'profesional')}`
+                : `Hay ${sinNadie.length} ${palabra(g, 'servicios', 'servicios')} sin ${palabra(g, 'profesionales', 'profesionales')}`}
             </p>
             <p className="text-sm text-red-800">
-              {nombres}. Nadie puede reservarlos hasta que le asignes el servicio a
-              un profesional: tu pagina publica los muestra y despues no los puede
-              tomar.
+              {nombres}. No se pueden reservar hasta que asignes cada{' '}
+              {palabra(g, 'servicio', 'servicio')} a un{' '}
+              {palabra(g, 'profesional', 'profesional')}: aparecen en la página
+              pública y después no se pueden tomar.
             </p>
           </div>
         </div>
@@ -70,7 +73,7 @@ export function AvisoCobertura() {
             'bg-red-600 text-white hover:bg-red-700'
           )}
         >
-          Asignar profesionales
+          Asignar {palabra(g, 'profesionales', 'profesionales')}
         </Link>
       </div>
     </div>

@@ -18,6 +18,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { api } from '@/services/api'
+import { etiqueta, palabra, usePerfilVertical } from '@/lib/verticales'
 import { MensajeDeError, formatearFecha, formatearPrecio, mensajeDeError } from './comun'
 
 /**
@@ -29,6 +30,7 @@ import { MensajeDeError, formatearFecha, formatearPrecio, mensajeDeError } from 
  * generan ingreso), y `tasa_cancelacion` es canceladas sobre el total.
  */
 export function EstadisticasTab() {
+  const g = usePerfilVertical()?.glosario
   const [desde, setDesde] = useState('')
   const [hasta, setHasta] = useState('')
   const [rango, setRango] = useState<{ desde?: string; hasta?: string }>({})
@@ -96,7 +98,9 @@ export function EstadisticasTab() {
             </Card>
             <Card>
               <CardHeader>
-                <CardTitle className="text-lg">Reservas</CardTitle>
+                <CardTitle className="text-lg">
+                  {etiqueta(g, 'reservas', 'Reservas')}
+                </CardTitle>
                 <CardDescription>Total en la ventana</CardDescription>
               </CardHeader>
               <CardContent>
@@ -116,10 +120,11 @@ export function EstadisticasTab() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Ocupación por profesional</CardTitle>
+              <CardTitle>Ocupación por {palabra(g, 'profesional', 'profesional')}</CardTitle>
               <CardDescription>
-                Turnos concretados o por concretarse (confirmadas + completadas) en{' '}
-                {formatearFecha(stats.desde)} – {formatearFecha(stats.hasta)}.
+                {etiqueta(g, 'reservas', 'Turnos')} con estado confirmado o
+                completado en {formatearFecha(stats.desde)} –{' '}
+                {formatearFecha(stats.hasta)}.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -127,8 +132,10 @@ export function EstadisticasTab() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Profesional</TableHead>
-                      <TableHead className="text-right">Turnos</TableHead>
+                      <TableHead>{etiqueta(g, 'profesional', 'Profesional')}</TableHead>
+                      <TableHead className="text-right">
+                        {etiqueta(g, 'reservas', 'Turnos')}
+                      </TableHead>
                       <TableHead className="text-right">Cancelados</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -144,7 +151,8 @@ export function EstadisticasTab() {
                 </Table>
               ) : (
                 <p className="text-sm text-muted-foreground">
-                  Sin turnos concretados en la ventana.
+                  Sin {palabra(g, 'reservas', 'turnos')} con estado confirmado o
+                  completado en la ventana.
                 </p>
               )}
             </CardContent>
