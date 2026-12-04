@@ -3,6 +3,11 @@
 SaaS multi-tenant de gestión de turnos con recordatorios automáticos por WhatsApp.
 Mercado inicial: Latinoamérica, en español.
 
+Un solo motor para **estética y barbería, salud y consultorios, y servicios
+profesionales**: el rubro es un preset que cambia vocabulario, defaults y dos campos
+opcionales, no un producto separado. Ver
+[ADR-0021](docs/adr/0021-multirrubro-y-presets.md).
+
 > **Estado actual: v1.0.0-rc1** — [release publicada](https://github.com/alesioandresv-ops/Tempus/releases/tag/v1.0.0-rc1).
 > El backend, el frontend y la base están
 > verificados contra PostgreSQL real; la suite completa y el checklist de la
@@ -215,7 +220,7 @@ corridas anteriores.
 |---|---|---|
 | [`PROJECT_MASTER.md`](PROJECT_MASTER.md) | Especificación de producto y requirements. Fuente de verdad del *qué*. | Completo |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | Diseño técnico: datos, API, dominio, despliegue, testing, roadmap. Fuente de verdad del *cómo*. | Completo |
-| [`docs/adr/`](docs/adr/README.md) | 17 decisiones arquitectónicas con sus alternativas descartadas. | Completo |
+| [`docs/adr/`](docs/adr/README.md) | 21 decisiones arquitectónicas con sus alternativas descartadas. | Completo |
 | [`.env.example`](.env.example) | Inventario de variables de entorno, agrupadas por dominio. Cubierto por tests. | Completo |
 | [`infra/postgres/init/`](infra/postgres/init/01-roles-and-extensions.sql) | Roles, privilegios y extensiones. | Completo |
 
@@ -242,6 +247,10 @@ resuelve la correspondencia.
   base de datos. Ver [ADR-0006](docs/adr/0006-availability-as-pure-domain.md).
 - **El trabajo asíncrono vive en PostgreSQL** con la tabla de jobs y la outbox. Sin
   broker externo. Ver [ADR-0011](docs/adr/0011-postgres-job-queue.md).
+- **Un solo motor multi-rubro.** Estética, salud y servicios profesionales comparten
+  agenda, disponibilidad y reservas; el rubro solo cambia el glosario, los defaults de
+  configuración y dos campos opcionales. Ver
+  [ADR-0021](docs/adr/0021-multirrubro-y-presets.md).
 - **Despliegue en $0** con Cloudflare, Render Free y Neon Free. La ruta a producción
   pagada está escrita y no requiere cambios de código.
   Ver [ADR-0014](docs/adr/0014-free-tier-deployment-profile.md).

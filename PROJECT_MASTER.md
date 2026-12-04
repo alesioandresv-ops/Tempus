@@ -1,6 +1,6 @@
 # DESARROLLO DE PLATAFORMA SAAS DE TURNOS - TEMPUS
 
-> Nombre comercial: Tempus (ex Turnify). Caso base: Barbería El Peluche con Gabriel, Daniel, José.
+> Nombre comercial: Tempus (ex Turnify). Caso base: Barbería El Peluche con Gabriel, Daniel, José. Producto multi-rubro desde [ADR-0021](docs/adr/0021-multirrubro-y-presets.md).
 
 ## 1. ROL
 Actúa como equipo senior: Full Stack, Architect, Backend, Frontend, Database, DevOps, QA, Security, UX/UI, Product, Prompt Engineer.
@@ -9,7 +9,7 @@ Responsabilidad: plataforma SaaS profesional, escalable, segura, mantenible. Cal
 Antes de implementar: 1. Analiza requisitos 2. Encaje con arquitectura 3. Dependencias 4. Problemas 5. Solución técnica 6. Explicación decisión 7. Implementa. Si hay solución mejor, proponela.
 
 ## 2. PRODUCTO
-Plataforma SaaS de gestión y reserva de turnos para negocios con profesionales y servicios. Inicial: barberías, peluquerías, maquillaje, tatuajes, masajes, estética. Luego genérico.
+Plataforma SaaS de gestión y reserva de turnos para negocios con profesionales y servicios. Rubros de lanzamiento: estética/barbería/peluquería, salud/consultorios y servicios profesionales. Un solo motor; el rubro es un preset (ver [ADR-0021](docs/adr/0021-multirrubro-y-presets.md)). Después, otros servicios con turnos.
 
 NO diseñar para barberías. Usar vocabulario genérico: Business, Professional, Service, Customer, Booking, Schedule, Availability, Block, Holiday, Leave, Notification.
 
@@ -21,7 +21,7 @@ No solo agenda. Automatizar todo. Debe:
 - Permitir profesional específico O "Cualquier profesional" (diferencial El Peluche)
 - Mostrar "Gabriel no disponible, Daniel y José sí a las 14:00" y primera disponibilidad global
 - Evitar dobles reservas con garantía DB
-- Confirmar automáticamente, sin que barbero tenga que confirmar
+- Confirmar automáticamente, sin que el profesional tenga que confirmar
 - Liberar inmediatamente cancelados
 - Horarios 100% configurables por negocio (no regla fija)
 - Vacaciones, bloqueos, feriados

@@ -38,6 +38,7 @@ nuevo que marque al anterior como `Reemplazada por ADR-XXXX`. No se editan a pos
 | [0018](0018-una-sola-definicion-de-elegibilidad-de-servicio.md) | Una sola definición de "qué profesional puede hacer qué servicio" | Aceptada (ver 0019) | Dominio |
 | [0019](0019-asignacion-automatica-al-alta.md) | El alta asigna los servicios; el paso manual restringe | Aceptada | Dominio |
 | [0020](0020-panel-administrativo-seguro.md) | Panel de plataforma con sesión firmada y auditoría | Aceptada | Seguridad |
+| [0021](0021-multirrubro-y-presets.md) | Multi-rubro con un solo motor y presets | Aceptada | Producto |
 
 ## Decisiones agrupadas por lo que protegen
 
@@ -67,6 +68,8 @@ nuevo que marque al anterior como `Reemplazada por ADR-XXXX`. No se editan a pos
   hace tiene que ser la mínima posible para ser correcta.
 - [0007](0007-slot-grid-anchored-to-midnight.md) — horarios que un humano puede
   describir por teléfono.
+- [0021](0021-multirrubro-y-presets.md) — el rubro cambia vocabulario y defaults, no el
+  motor; un solo registro evita que las pantallas se separen por producto.
 - [0001](0001-modular-monolith.md) — las fronteras de dominio, para que una función
   nueva no se escriba en el lugar equivocado.
 - [0017](0017-publicabilidad-y-plan.md) — un solo lugar decide si un negocio se publica;
