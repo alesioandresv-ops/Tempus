@@ -64,62 +64,173 @@ const CONFIANZA = [
   { icono: MessageCircle, texto: "Te contesta una persona" },
 ];
 
-const FUNCIONES = [
+/**
+ * El contenido que cambia segun el rubro que el visitante elige en el hero.
+ *
+ * **La landing sigue siendo estatica**: no pide el catalogo a la API a proposito
+ * (si el backend esta abajo, marketing tiene que verse igual). Estos textos son
+ * la capa de "ejemplos y copy" del preset; el glosario real del producto sigue
+ * viviendo en `backend/app/modules/businesses/verticales.py`.
+ *
+ * El selector no promete "cualquier rubro": son los tres con los que Tempus
+ * arranca, mas la aclaracion de que tambien sirve para otros servicios con turnos.
+ */
+type RubroLanding = "estetica" | "salud" | "profesional";
+
+interface TurnoMock {
+  hora: string;
+  servicio: string;
+  cliente: string;
+  quien: string;
+  estado: string;
+}
+
+interface ContenidoRubro {
+  clave: RubroLanding;
+  corto: string;
+  nombre: string;
+  bajada: string;
+  pie: string;
+  cliente: string;
+  clientes: string;
+  profesional: string;
+  profesionales: string;
+  servicio: string;
+  servicios: string;
+  reserva: string;
+  reservas: string;
+  turnos: TurnoMock[];
+}
+
+const RUBROS: ContenidoRubro[] = [
   {
-    icono: CalendarCheck,
-    titulo: "Agenda abierta 24/7",
-    texto:
-      "Tus clientes reservan desde el celular a cualquier hora. Se terminó el ida y vuelta por mensajes para buscar un hueco.",
+    clave: "estetica",
+    corto: "Estética",
+    nombre: "Estética y barbería",
+    bajada:
+      "Tempus le da a tu peluquería, barbería o centro de estética una página para que tus clientes reserven solos, recordatorios por WhatsApp que bajan las ausencias y cobros con Mercado Pago. Vos te dedicás a atender.",
+    pie: "Reservas, recordatorios y cobros para peluquerías, barberías y centros de estética.",
+    cliente: "cliente",
+    clientes: "clientes",
+    profesional: "profesional",
+    profesionales: "profesionales",
+    servicio: "servicio",
+    servicios: "servicios",
+    reserva: "turno",
+    reservas: "turnos",
+    turnos: [
+      { hora: "10:00", servicio: "Corte + barba", cliente: "Joaquín M.", quien: "Nico", estado: "Confirmado" },
+      { hora: "11:30", servicio: "Color", cliente: "Sofía T.", quien: "Vale", estado: "Seña pagada" },
+      { hora: "13:00", servicio: "Corte clásico", cliente: "Bruno A.", quien: "Nico", estado: "Confirmado" },
+    ],
   },
   {
-    icono: MessageCircle,
-    titulo: "Recordatorios por WhatsApp",
-    texto:
-      "Mensajes automáticos 24 h y 2 h antes del turno. Es la función que más ausencias evita, y funciona sola.",
+    clave: "salud",
+    corto: "Salud",
+    nombre: "Salud y consultorios",
+    bajada:
+      "Tempus le da a tu consultorio una página para que tus pacientes pidan turno solos, recordatorios por WhatsApp que reducen las ausencias y cobros con Mercado Pago. Vos te dedicás a atender.",
+    pie: "Turnos, recordatorios y cobros para consultorios y centros de salud.",
+    cliente: "paciente",
+    clientes: "pacientes",
+    profesional: "especialista",
+    profesionales: "especialistas",
+    servicio: "consulta",
+    servicios: "consultas",
+    reserva: "turno",
+    reservas: "turnos",
+    turnos: [
+      { hora: "09:00", servicio: "Consulta clínica", cliente: "Marta G.", quien: "Dra. Paz", estado: "Confirmado" },
+      { hora: "10:30", servicio: "Control", cliente: "Luis R.", quien: "Dr. Ruiz", estado: "Seña pagada" },
+      { hora: "12:00", servicio: "Primera consulta", cliente: "Ana P.", quien: "Dra. Paz", estado: "Confirmado" },
+    ],
   },
   {
-    icono: CreditCard,
-    titulo: "Señas y pagos con Mercado Pago",
-    texto:
-      "Pedí una seña al reservar y reducí los turnos perdidos. El dinero entra a tu cuenta, sin manejar efectivo.",
-  },
-  {
-    icono: Users2,
-    titulo: "Equipo y horarios",
-    texto:
-      "Cada profesional con su agenda, sus servicios y sus descansos. Vos decidís quién atiende qué y cuándo.",
-  },
-  {
-    icono: BarChart3,
-    titulo: "Reportes claros",
-    texto:
-      "Cuánto facturaste, qué servicios se piden más y quién rinde más. Números que se entienden de un vistazo.",
-  },
-  {
-    icono: QrCode,
-    titulo: "Tu link y tu QR",
-    texto:
-      "Una página propia con tu nombre y un QR para el mostrador. Pegalo en Instagram, WhatsApp o imprimilo.",
+    clave: "profesional",
+    corto: "Profesionales",
+    nombre: "Servicios profesionales",
+    bajada:
+      "Tempus le da a tu estudio una página para que tus clientes agenden una reunión sin ida y vuelta de mensajes, con recordatorios por WhatsApp y cobros con Mercado Pago. Vos te dedicás a lo tuyo.",
+    pie: "Agenda, recordatorios y cobros para estudios y servicios profesionales.",
+    cliente: "cliente",
+    clientes: "clientes",
+    profesional: "profesional",
+    profesionales: "profesionales",
+    servicio: "servicio",
+    servicios: "servicios",
+    reserva: "reunión",
+    reservas: "reuniones",
+    turnos: [
+      { hora: "09:30", servicio: "Reunión inicial", cliente: "Estudio Gómez", quien: "Ana P.", estado: "Confirmado" },
+      { hora: "11:00", servicio: "Asesoramiento", cliente: "Laura M.", quien: "Ana P.", estado: "Seña pagada" },
+      { hora: "13:30", servicio: "Seguimiento", cliente: "Carlos D.", quien: "Bruno S.", estado: "Confirmado" },
+    ],
   },
 ];
 
-const PASOS = [
-  {
-    icono: Rocket,
-    titulo: "Creá tu cuenta",
-    texto: "Cargás los datos de tu negocio en dos minutos. No hay nada que instalar.",
-  },
-  {
-    icono: Calendar,
-    titulo: "Sumá servicios, equipo y horarios",
-    texto: "Definís precios, duración y quién atiende cada cosa. Tu agenda queda lista.",
-  },
-  {
-    icono: Link2,
-    titulo: "Compartí tu link",
-    texto: "Pegalo en tu Instagram, mandalo por WhatsApp o poné el QR en el mostrador.",
-  },
-];
+/**
+ * Las funciones con el vocabulario del rubro elegido.
+ *
+ * Se arman con plantillas y no con seis arrays copiados: el texto de cada
+ * tarjeta es el mismo, solo cambian "cliente/paciente" y "turno/reunion".
+ */
+function funcionesDe(r: ContenidoRubro) {
+  return [
+    {
+      icono: CalendarCheck,
+      titulo: "Agenda abierta 24/7",
+      texto: `Tus ${r.clientes} reservan desde el celular a cualquier hora. Se terminó el ida y vuelta por mensajes para buscar un hueco.`,
+    },
+    {
+      icono: MessageCircle,
+      titulo: "Recordatorios por WhatsApp",
+      texto: `Mensajes automáticos 24 h y 2 h antes del ${r.reserva}. Es la función que más ausencias evita, y funciona sola.`,
+    },
+    {
+      icono: CreditCard,
+      titulo: "Señas y pagos con Mercado Pago",
+      texto:
+        "Pedí una seña al reservar y reducí los turnos perdidos. El dinero entra a tu cuenta, sin manejar efectivo.",
+    },
+    {
+      icono: Users2,
+      titulo: "Equipo y horarios",
+      texto: `Cada ${r.profesional} con su agenda, sus ${r.servicios} y sus descansos. Vos decidís quién atiende qué y cuándo.`,
+    },
+    {
+      icono: BarChart3,
+      titulo: "Reportes claros",
+      texto: `Cuánto facturaste, qué ${r.servicios} se piden más y quién rinde más. Números que se entienden de un vistazo.`,
+    },
+    {
+      icono: QrCode,
+      titulo: "Tu link y tu QR",
+      texto:
+        "Una página propia con tu nombre y un QR para el mostrador. Pegalo en Instagram, WhatsApp o imprimilo.",
+    },
+  ];
+}
+
+/** Los tres pasos del alta, con el vocabulario del rubro elegido. */
+function pasosDe(r: ContenidoRubro) {
+  return [
+    {
+      icono: Rocket,
+      titulo: "Creá tu cuenta",
+      texto: "Cargás los datos de tu negocio en dos minutos. No hay nada que instalar.",
+    },
+    {
+      icono: Calendar,
+      titulo: `Sumá ${r.servicios}, equipo y horarios`,
+      texto: "Definís precios, duración y quién atiende cada cosa. Tu agenda queda lista.",
+    },
+    {
+      icono: Link2,
+      titulo: "Compartí tu link",
+      texto: "Pegalo en tu Instagram, mandalo por WhatsApp o poné el QR en el mostrador.",
+    },
+  ];
+}
 
 /** Garantias: lo que prometemos y podemos cumplir hoy, sin numeros ni testimonios. */
 const GARANTIAS = [
@@ -214,7 +325,7 @@ const PLANES: Plan[] = [
     // hace que, despues de crear la cuenta, la persona caiga directamente en el
     // paso de pago en vez de tener que buscarlo.
     cta: "Suscribirme a Pro",
-    href: "/register?plan=pro",
+    href: "/register?plan=pro&rubro=estetica",
     externo: false,
   },
   {
@@ -357,12 +468,8 @@ function EncabezadoSeccion({
 /* ------------------------------------------------------------------ maqueta de agenda ------------- */
 
 /** Mini panel de la agenda, hecho con HTML/CSS. Es el "producto" que se ve en el hero. */
-function MaquetaAgenda({ t }: { t: Tema }) {
-  const turnos = [
-    { hora: "10:00", servicio: "Corte + barba", cliente: "Joaquín M.", quien: "Nico", estado: "Confirmado" },
-    { hora: "11:30", servicio: "Color", cliente: "Sofía T.", quien: "Vale", estado: "Seña pagada" },
-    { hora: "13:00", servicio: "Corte clásico", cliente: "Bruno A.", quien: "Nico", estado: "Confirmado" },
-  ];
+function MaquetaAgenda({ t, rubro }: { t: Tema; rubro: ContenidoRubro }) {
+  const turnos = rubro.turnos;
   return (
     <div className={`relative w-full max-w-md rounded-2xl border p-5 ${t.mockFondo}`}>
       {/* barra superior */}
@@ -371,7 +478,9 @@ function MaquetaAgenda({ t }: { t: Tema }) {
           <p className={`text-xs font-medium uppercase tracking-wider ${t.textoSuave}`}>Hoy · Miércoles 16</p>
           <p className={`text-base font-bold ${t.textoFuerte} ${t.fuenteTitulo}`}>Tu negocio</p>
         </div>
-        <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${t.acentoBg}`}>3 turnos</span>
+        <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${t.acentoBg}`}>
+          {turnos.length} {rubro.reservas}
+        </span>
       </div>
 
       {/* turnos */}
@@ -436,6 +545,11 @@ export default function LandingPage() {
   const t = TEMAS[clave];
 
   const [menuAbierto, setMenuAbierto] = useState(false);
+  const [claveRubro, setClaveRubro] = useState<RubroLanding>("estetica");
+  const rubro = RUBROS.find((r) => r.clave === claveRubro) ?? RUBROS[0];
+  const funciones = funcionesDe(rubro);
+  const pasos = pasosDe(rubro);
+  const hrefAlta = `/register?rubro=${rubro.clave}`;
 
   useEffect(() => {
     setMenuAbierto(false);
@@ -476,7 +590,7 @@ export default function LandingPage() {
               Ingresar
             </Link>
             <Link
-              to="/register"
+              to={hrefAlta}
               className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-all hover:-translate-y-0.5 ${t.botonPrimario}`}
             >
               Empezar gratis
@@ -509,7 +623,7 @@ export default function LandingPage() {
             </div>
             <div className="mt-3 flex flex-col gap-2">
               <Link
-                to="/register"
+                to={hrefAlta}
                 className={`inline-flex items-center justify-center rounded-full px-4 py-2.5 text-sm font-semibold ${t.botonPrimario}`}
               >
                 Empezar gratis
@@ -549,14 +663,40 @@ export default function LandingPage() {
             </h1>
 
             <p className={`mt-6 max-w-xl text-lg leading-relaxed ${t.textoSuave}`}>
-              Tempus le da a tu peluquería, barbería o centro de estética una página para que
-              tus clientes reserven solos, recordatorios por WhatsApp que bajan las ausencias y
-              cobros con Mercado Pago. Vos te dedicás a atender.
+              {rubro.bajada}
             </p>
 
-            <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="mt-7">
+              <p className={`text-xs font-medium uppercase tracking-wider ${t.textoSuave}`}>
+                Elegí tu rubro
+              </p>
+              <div
+                role="group"
+                aria-label="Rubro del negocio"
+                className="mt-2.5 flex flex-wrap gap-2"
+              >
+                {RUBROS.map((opcion) => {
+                  const activo = opcion.clave === rubro.clave;
+                  return (
+                    <button
+                      key={opcion.clave}
+                      type="button"
+                      aria-pressed={activo}
+                      onClick={() => setClaveRubro(opcion.clave)}
+                      className={`rounded-full px-4 py-2 text-sm font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B1220] ${
+                        activo ? t.acentoBg : t.botonSecundario
+                      }`}
+                    >
+                      {opcion.corto}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
               <Link
-                to="/register"
+                to={hrefAlta}
                 className={`inline-flex items-center justify-center gap-2 rounded-full px-6 py-3.5 text-sm font-semibold transition-all hover:-translate-y-0.5 ${t.botonPrimario}`}
               >
                 Crear mi cuenta gratis
@@ -571,10 +711,14 @@ export default function LandingPage() {
               <Check className={`h-4 w-4 ${t.acentoTexto}`} />
               Gratis para empezar · sin tarjeta · listo en 2 minutos
             </p>
+            <p className={`mt-2 max-w-xl text-sm ${t.textoSuave}`}>
+              Para estética, salud y servicios profesionales. Si tu negocio trabaja con
+              turnos, Tempus también te sirve.
+            </p>
           </div>
 
           <div className="flex justify-center lg:justify-end">
-            <MaquetaAgenda t={t} />
+            <MaquetaAgenda t={t} rubro={rubro} />
           </div>
         </div>
       </section>
@@ -602,7 +746,7 @@ export default function LandingPage() {
           bajada="De la reserva al cobro, sin saltar entre aplicaciones ni perseguir mensajes."
         />
         <div className="mt-16 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {FUNCIONES.map(({ icono: Icono, titulo, texto }) => (
+          {funciones.map(({ icono: Icono, titulo, texto }) => (
             <article key={titulo} className={`group p-7 ${t.tarjeta}`}>
               <span className={`grid h-12 w-12 place-items-center rounded-xl ${t.acentoBg}`}>
                 <Icono className="h-6 w-6" />
@@ -622,7 +766,7 @@ export default function LandingPage() {
           titulo="De cero a tu primera reserva hoy mismo"
         />
         <ol className="mt-16 grid gap-6 lg:grid-cols-3">
-          {PASOS.map(({ icono: Icono, titulo, texto }, i) => (
+          {pasos.map(({ icono: Icono, titulo, texto }, i) => (
             <li key={titulo} className={`relative p-7 ${t.tarjeta}`}>
               <span className={`inline-flex h-9 w-9 items-center justify-center rounded-full text-sm font-bold ${t.acentoBg}`}>
                 {i + 1}
@@ -767,7 +911,7 @@ export default function LandingPage() {
               </ul>
               {/* El plan Personalizado se cierra por Instagram: no es autoservicio. */}
               <a
-                href={plan.href}
+                href={plan.href === "/register?plan=pro&rubro=estetica" ? `/register?plan=pro&rubro=${rubro.clave}` : plan.href}
                 {...(plan.externo ? { target: "_blank", rel: "noopener noreferrer" } : {})}
                 className={`mt-8 inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold transition-all hover:-translate-y-0.5 ${
                   plan.destacado ? "bg-white text-neutral-900 hover:bg-white/90" : t.botonPrimario
@@ -810,14 +954,14 @@ export default function LandingPage() {
             <div className={t.blobs[0]} />
           </div>
           <h2 className={`mx-auto max-w-2xl text-3xl font-bold leading-tight sm:text-4xl ${t.fuenteTitulo} ${t.textoFuerte}`}>
-            Tu próximo cliente ya está buscando turno
+            Empezá a recibir {rubro.reservas} online hoy
           </h2>
           <p className={`mx-auto mt-4 max-w-xl text-base ${t.textoSuave}`}>
             Creá tu cuenta gratis y tenés tu página de reservas lista en dos minutos.
           </p>
           <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <Link
-              to="/register"
+              to={hrefAlta}
               className={`inline-flex items-center justify-center gap-2 rounded-full px-6 py-3.5 text-sm font-semibold transition-all hover:-translate-y-0.5 ${t.botonPrimario}`}
             >
               Empezar gratis
@@ -837,7 +981,7 @@ export default function LandingPage() {
             <div>
               <Marca t={t} />
               <p className={`mt-4 max-w-xs text-sm leading-relaxed ${t.textoSuave}`}>
-                Reservas, recordatorios y cobros para peluquerías, barberías y centros de estética.
+                {rubro.pie} También para otros servicios con turnos.
               </p>
               <div className="mt-5 flex gap-3">
                 <a

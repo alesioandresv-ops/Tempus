@@ -40,7 +40,7 @@ export default function LegalPage({ tipo }: Props) {
   const esTerminos = tipo === 'terminos'
 
   return (
-    <div className="min-h-screen bg-[#070B1A] font-inter text-slate-100">
+    <div className="min-h-screen bg-[#0B1220] font-inter text-slate-100">
       <div className="mx-auto w-full max-w-3xl px-6 py-12">
         {/* Encabezado */}
         <div className="flex flex-col gap-6">
@@ -58,7 +58,7 @@ export default function LegalPage({ tipo }: Props) {
                 {esTerminos ? 'Términos y Condiciones' : 'Política de Privacidad'}
               </h1>
               <p className="mt-1 text-sm text-slate-400">
-                Tempus · Última actualización: 27 de octubre de 2026
+                Tempus · Última actualización: 3 de diciembre de 2026
               </p>
             </div>
           </div>
@@ -72,7 +72,9 @@ export default function LegalPage({ tipo }: Props) {
           <Seccion titulo="1. Quiénes somos">
             <p>
               Tempus es una plataforma digital de gestión de turnos y reservas online para
-              peluquerías, barberías, centros de estética y negocios afines, operada por{' '}
+              negocios y profesionales que gestionan turnos —consultorios, estudios
+              profesionales, peluquerías, barberías y centros de estética, entre otros—,
+              operada por{' '}
               <strong className="text-white">{RESPONSABLE.nombre}</strong> (CUIT/CUIL{' '}
               {RESPONSABLE.cuil}), con domicilio en {RESPONSABLE.direccion} (en adelante, «Tempus»,
               «nosotros» o «el operador»).
@@ -102,7 +104,8 @@ export default function LegalPage({ tipo }: Props) {
               El servicio no incluye asesoramiento legal, contable, médico ni de ningún otro tipo.
               Tempus es una herramienta de organización de agendas y comunicación: el contenido de
               los turnos, los precios y las condiciones de cada prestación son responsabilidad
-              exclusiva del negocio.
+              exclusiva del negocio. Tempus tampoco es un sistema de historia clínica: no almacena
+              diagnósticos, recetas, estudios ni información clínica detallada.
             </p>
           </Seccion>
 
@@ -260,7 +263,7 @@ export default function LegalPage({ tipo }: Props) {
                 href={RESPONSABLE.whatsappLink}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-violet-300 hover:text-violet-200"
+                className="text-teal-300 hover:text-teal-200"
               >
                 {RESPONSABLE.whatsapp}
               </a>
@@ -269,7 +272,7 @@ export default function LegalPage({ tipo }: Props) {
               Email:{' '}
               <a
                 href={`mailto:${RESPONSABLE.email}`}
-                className="text-violet-300 hover:text-violet-200"
+                className="text-teal-300 hover:text-teal-200"
               >
                 {RESPONSABLE.email}
               </a>
@@ -279,7 +282,7 @@ export default function LegalPage({ tipo }: Props) {
               <a
                 href={RESPONSABLE.instagram}
                 hrefLang="es"
-                className="text-violet-300 hover:text-violet-200"
+                className="text-teal-300 hover:text-teal-200"
               >
                 @tempus.app
               </a>
@@ -311,7 +314,22 @@ export default function LegalPage({ tipo }: Props) {
                   <strong className="text-white">De los clientes del negocio:</strong> al reservar
                   turno, nombre, número de teléfono (para confirmaciones y recordatorios) y, si el
                   negocio carga turnos manuales, cualquier nota que el propio negocio cargue. La
-                  plataforma no recopila datos de tarjetas de crédito ni datos sensibles.
+                  plataforma no recopila datos de tarjetas de crédito.
+                </p>
+                <p>
+                  <strong className="text-white">Datos de salud (solo si el negocio los pide):</strong>{' '}
+                  algunos negocios —por ejemplo consultorios— pueden habilitar al reservar un campo
+                  opcional de «motivo de consulta» y otro de «obra social o cobertura». Es texto
+                  libre que el cliente decide escribir para que el negocio organice el turno.
+                  Tempus no solicita ni almacena historia clínica, diagnósticos, recetas ni
+                  estudios: la plataforma no es un sistema de historia clínica.
+                </p>
+                <p>
+                  Cuando el negocio habilita esos campos, la finalidad es únicamente organizar el
+                  turno. El negocio es responsable de los datos que carga y del uso que les da;
+                  Tempus los aloja y los muestra al negocio y al cliente que reservó. Los derechos
+                  de acceso, rectificación y supresión se ejercen como se describe en la sección 5,
+                  conforme a la Ley 25.326 de Protección de los Datos Personales.
                 </p>
               </Seccion>
 
@@ -320,6 +338,10 @@ export default function LegalPage({ tipo }: Props) {
                 <ul className="list-disc space-y-1.5 pl-5">
                   <li>Prestar el servicio de gestión de turnos del negocio.</li>
                   <li>Enviar confirmaciones, recordatorios y avisos de turno al cliente.</li>
+                  <li>
+                    Gestionar el motivo de consulta o la cobertura que el cliente cargue, cuando el
+                    negocio los solicite para organizar el turno.
+                  </li>
                   <li>Operar la cuenta del titular (recuperación de contraseña, soporte).</li>
                   <li>Procesar el pago del plan Pro (comprobante por WhatsApp/transferencia).</li>
                   <li>Prevenir abuso de la plataforma y asegurar su disponibilidad.</li>
@@ -382,7 +404,7 @@ export default function LegalPage({ tipo }: Props) {
                     href={RESPONSABLE.instagram}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-violet-300 hover:text-violet-200"
+                    className="text-teal-300 hover:text-teal-200"
                   >
                     @tempus.app
                   </a>

@@ -59,18 +59,20 @@ export interface Tema {
 
 export const TEMAS: Record<ClaveTema, Tema> = {
   /**
-   * Aurora: oscuro profundo con auroras de color y superficies de vidrio.
-   * El registro "SaaS premium" (Linear, Vercel). Impacta de noche y en pantallas
-   * grandes; el texto claro sobre fondo casi negro hace que las capturas vuelen.
+   * Aurora: tinta profunda con brillos de teal e indigo y superficies de vidrio.
+   * El registro "SaaS premium" (Linear, Vercel) pero con un acento mas sobrio:
+   * teal como color principal e indigo como secundario, en lugar del violeta/
+   * fuchsia que leia como "barberia de noche". El fondo subio de #070B1A a
+   * #0B1220 para que el panel oscuro no se vea casi negro puro.
    */
   aurora: {
     clave: "aurora",
     nombre: "Aurora",
-    lema: "Oscuro, con brillo de color y vidrio",
+    lema: "Oscuro, con brillo de teal y vidrio",
 
-    pagina: "bg-[#070B1A] text-slate-100",
-    navFondo: "border-b border-white/10 bg-[#070B1A]/80 backdrop-blur-xl",
-    pieFondo: "border-t border-white/10 bg-[#050814]",
+    pagina: "bg-[#0B1220] text-slate-100",
+    navFondo: "border-b border-white/10 bg-[#0B1220]/80 backdrop-blur-xl",
+    pieFondo: "border-t border-white/10 bg-[#080F1A]",
     bandaSuave: "bg-white/[0.02]",
 
     textoFuerte: "text-white",
@@ -81,27 +83,27 @@ export const TEMAS: Record<ClaveTema, Tema> = {
     tarjeta:
       "rounded-2xl border border-white/10 bg-white/[0.03] backdrop-blur-sm transition-colors hover:border-white/20",
     tarjetaDestacada:
-      "rounded-2xl border border-violet-400/40 bg-gradient-to-b from-violet-500/[0.14] to-white/[0.02] shadow-[0_0_60px_-15px_rgba(139,92,246,0.55)]",
+      "rounded-2xl border border-teal-400/40 bg-gradient-to-b from-teal-500/[0.14] to-white/[0.02] shadow-[0_0_60px_-15px_rgba(20,184,166,0.45)]",
 
     acentoPill:
-      "inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium text-violet-200",
-    acentoBg: "bg-violet-500/15 text-violet-200 ring-1 ring-inset ring-violet-400/30",
-    acentoTexto: "text-violet-300",
-    acentoDestacado: "text-violet-300",
+      "inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium text-teal-200",
+    acentoBg: "bg-teal-500/15 text-teal-200 ring-1 ring-inset ring-teal-400/30",
+    acentoTexto: "text-teal-300",
+    acentoDestacado: "text-teal-300",
     gradienteTexto:
-      "bg-gradient-to-r from-violet-400 via-fuchsia-400 to-cyan-300 bg-clip-text text-transparent bg-[length:200%_auto] animate-brillo",
+      "bg-gradient-to-r from-teal-300 via-emerald-300 to-indigo-300 bg-clip-text text-transparent bg-[length:200%_auto] animate-brillo",
 
     botonPrimario: "bg-white text-slate-900 hover:bg-slate-200",
     botonSecundario: "border border-white/15 bg-white/5 text-white hover:bg-white/10",
 
     fuenteTitulo: "font-display",
     blobs: [
-      "absolute -top-40 -left-32 h-[520px] w-[520px] rounded-full bg-violet-600/25 blur-[120px] animate-flotar-lento",
-      "absolute -top-16 right-0 h-[460px] w-[460px] rounded-full bg-cyan-500/20 blur-[130px] animate-flotar-lento",
-      "absolute top-64 left-1/3 h-[420px] w-[420px] rounded-full bg-fuchsia-600/20 blur-[140px]",
+      "absolute -top-40 -left-32 h-[520px] w-[520px] rounded-full bg-teal-600/20 blur-[120px] animate-flotar-lento",
+      "absolute -top-16 right-0 h-[460px] w-[460px] rounded-full bg-indigo-500/15 blur-[130px] animate-flotar-lento",
+      "absolute top-64 left-1/3 h-[420px] w-[420px] rounded-full bg-emerald-600/10 blur-[140px]",
     ],
-    mockFondo: "border-white/10 bg-[#0B1224]/90 backdrop-blur-xl",
-    mockAcento: "bg-violet-500/20 text-violet-200",
+    mockFondo: "border-white/10 bg-[#0C1524]/90 backdrop-blur-xl",
+    mockAcento: "bg-teal-500/20 text-teal-200",
   },
 };
 

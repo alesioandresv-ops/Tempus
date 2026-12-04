@@ -61,6 +61,26 @@ const esquema = z.object({
 
 type FormularioAlta = z.infer<typeof esquema>
 
+const RUBROS_VALIDOS: readonly Vertical[] = ['estetica', 'salud', 'profesional']
+
+/**
+ * El rubro elegido en la landing (`/register?rubro=salud`).
+ *
+ * La landing es estatica y no conoce el catalogo de la API, asi que manda solo
+ * la clave. Aca se valida contra la lista corta: un parametro inventado no
+ * puede dejar el formulario en un estado que el backend vaya a rechazar.
+ */
+function rubroDelParametro(valor: string | null): Vertical {
+  return RUBROS_VALIDOS.includes(valor as Vertical) ? (valor as Vertical) : 'estetica'
+}
+
+/** Un nombre de fantasía por rubro para el placeholder del alta. */
+const EJEMPLO_NOMBRE: Record<Vertical, string> = {
+  estetica: 'Peluquería El Peluche',
+  salud: 'Consultorio San Martín',
+  profesional: 'Estudio Jurídico Pérez',
+}
+
 /** Cuanto se espera antes de preguntarle al servidor por el nombre de URL. */
 const ESPERA_SLUG_MS = 400
 
@@ -122,7 +142,7 @@ export default function RegisterPage() {
     resolver: zodResolver(esquema),
     defaultValues: {
       timezone: 'America/Argentina/Buenos_Aires',
-      vertical: 'estetica',
+      vertical: rubroDelParametro(parametros.get('rubro')),
     },
     mode: 'onBlur',
   })
@@ -199,7 +219,7 @@ export default function RegisterPage() {
 
   /*
    * Progreso del stepper (0 → 100%) para la linea de conexion: los pasos ya
-   * completados la llenan de violet a fuchsia. Es la misma formula que el
+   * completados la llenan de teal a indigo. Es la misma formula que el
    * wizard de reservas, para que la sensacion de avance sea identica en toda
    * la app.
    */
@@ -223,7 +243,7 @@ export default function RegisterPage() {
 
   // Clases reutilizables para inputs en tema oscuro
   const inputOscuro =
-    'border-white/10 bg-white/5 text-white placeholder:text-slate-500 focus-visible:ring-violet-400 focus-visible:border-violet-400/50'
+    'border-white/10 bg-white/5 text-white placeholder:text-slate-500 focus-visible:ring-teal-400 focus-visible:border-teal-400/50'
 
   // Iniciales del negocio para el preview
   const iniciales = nombreNegocio
@@ -236,12 +256,12 @@ export default function RegisterPage() {
     : 'T'
 
   return (
-    <div className="relative min-h-screen overflow-x-hidden bg-[#070B1A] font-inter text-slate-100">
+    <div className="relative min-h-screen overflow-x-hidden bg-[#0B1220] font-inter text-slate-100">
       {/* Fondo: auroras de color difuminadas */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -left-32 -top-40 h-[520px] w-[520px] rounded-full bg-violet-600/20 blur-[120px] animate-flotar-lento" />
-        <div className="absolute -top-16 right-0 h-[460px] w-[460px] rounded-full bg-cyan-500/15 blur-[130px] animate-flotar-lento" />
-        <div className="absolute left-1/3 top-64 h-[420px] w-[420px] rounded-full bg-fuchsia-600/15 blur-[140px]" />
+        <div className="absolute -left-32 -top-40 h-[520px] w-[520px] rounded-full bg-teal-600/20 blur-[120px] animate-flotar-lento" />
+        <div className="absolute -top-16 right-0 h-[460px] w-[460px] rounded-full bg-emerald-600/10 blur-[130px] animate-flotar-lento" />
+        <div className="absolute left-1/3 top-64 h-[420px] w-[420px] rounded-full bg-indigo-600/15 blur-[140px]" />
       </div>
 
       <div className="relative mx-auto flex min-h-screen w-full max-w-7xl flex-col gap-8 px-6 py-8 lg:flex-row lg:items-start lg:gap-12 lg:px-8">
@@ -254,7 +274,7 @@ export default function RegisterPage() {
 
           {/* Badge */}
           <span
-            className="mt-6 inline-flex w-fit items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium text-violet-200 animate-entra-izq"
+            className="mt-6 inline-flex w-fit items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium text-teal-200 animate-entra-izq"
             style={{ animationDelay: '110ms' }}
           >
             <Sparkles className="h-3 w-3" aria-hidden="true" />
@@ -268,7 +288,7 @@ export default function RegisterPage() {
           >
             Tu pagina de reservas,
             <br />
-            <span className="bg-gradient-to-r from-violet-400 via-fuchsia-400 to-cyan-300 bg-clip-text text-transparent">
+            <span className="bg-gradient-to-r from-teal-400 via-emerald-300 to-indigo-300 bg-clip-text text-transparent">
               lista en 2 minutos
             </span>
           </h1>
@@ -362,11 +382,11 @@ export default function RegisterPage() {
                         <p className="text-xs font-medium text-slate-200">{s.nombre}</p>
                         <p className="text-[10px] text-slate-500">{s.duracion}</p>
                       </div>
-                      <span className="text-xs font-semibold text-violet-300">{s.precio}</span>
+                      <span className="text-xs font-semibold text-teal-300">{s.precio}</span>
                     </div>
                   ))}
                 </div>
-                <div className="mt-4 flex items-center justify-center rounded-lg bg-gradient-to-r from-violet-600 to-fuchsia-600 py-2 text-xs font-semibold text-white">
+                <div className="mt-4 flex items-center justify-center rounded-lg bg-gradient-to-r from-teal-600 to-indigo-600 py-2 text-xs font-semibold text-white">
                   {perfilActivo?.glosario.accion_reservar ?? 'Reservar turno'}
                 </div>
               </div>
@@ -377,7 +397,7 @@ export default function RegisterPage() {
         {/* ================================================================ COLUMNA DERECHA */}
         <div className="flex w-full flex-col justify-center lg:max-w-md">
           <div
-            className="w-full animate-entra-arriba rounded-2xl border border-white/10 bg-[#0B1224]/90 p-7 shadow-[0_0_60px_-20px_rgba(139,92,246,0.5)] backdrop-blur-xl sm:p-8"
+            className="w-full animate-entra-arriba rounded-2xl border border-white/10 bg-[#0C1524]/90 p-7 shadow-[0_0_60px_-20px_rgba(20,184,166,0.45)] backdrop-blur-xl sm:p-8"
             style={{ animationDelay: '180ms' }}
           >
             {/* Header */}
@@ -398,7 +418,7 @@ export default function RegisterPage() {
                 <div aria-hidden="true" className="absolute left-0 right-0 top-4 h-0.5 bg-white/10" />
                 <div
                   aria-hidden="true"
-                  className="absolute left-0 top-4 h-0.5 rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-500 transition-all duration-500"
+                  className="absolute left-0 top-4 h-0.5 rounded-full bg-gradient-to-r from-teal-500 to-indigo-500 transition-all duration-500"
                   style={{ width: `${progresoPaso}%` }}
                 />
                 {PASOS.map((paso) => {
@@ -414,7 +434,7 @@ export default function RegisterPage() {
                           completo
                             ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
                             : actual
-                              ? 'border-transparent bg-gradient-to-br from-violet-500 to-fuchsia-500 text-white shadow-lg shadow-violet-500/30'
+                              ? 'border-transparent bg-gradient-to-br from-teal-500 to-indigo-500 text-white shadow-lg shadow-teal-500/30'
                               : 'border-white/10 bg-white/5 text-slate-500'
                         }`}
                       >
@@ -422,7 +442,7 @@ export default function RegisterPage() {
                       </div>
                       <span
                         className={`text-center text-[10px] font-medium leading-tight ${
-                          completo || actual ? 'text-violet-300' : 'text-slate-500'
+                          completo || actual ? 'text-teal-300' : 'text-slate-500'
                         }`}
                       >
                         {paso.titulo}
@@ -439,13 +459,13 @@ export default function RegisterPage() {
                 <div className="space-y-5 animate-entra-arriba">
                   <div className="space-y-2">
                     <label htmlFor="business_name" className="flex items-center gap-2 text-sm font-medium text-slate-300">
-                      <Sparkles className="h-3.5 w-3.5 text-violet-400" />
+                      <Sparkles className="h-3.5 w-3.5 text-teal-400" />
                       Nombre del negocio
                     </label>
                     <Input
                       id="business_name"
                       autoComplete="organization"
-                      placeholder="Peluqueria El Peluche"
+                      placeholder={EJEMPLO_NOMBRE[verticalActiva]}
                       className={inputOscuro}
                       {...register('business_name')}
                     />
@@ -458,7 +478,7 @@ export default function RegisterPage() {
 
                   <div className="space-y-2">
                     <span className="flex items-center gap-2 text-sm font-medium text-slate-300">
-                      <Sparkles className="h-3.5 w-3.5 text-violet-400" />
+                      <Sparkles className="h-3.5 w-3.5 text-teal-400" />
                       ¿Qué tipo de negocio es?
                     </span>
                     <div className="grid gap-2">
@@ -471,14 +491,14 @@ export default function RegisterPage() {
                             onClick={() => setValue('vertical', perfil.clave, { shouldValidate: true })}
                             className={`rounded-xl border p-3 text-left transition-all ${
                               activo
-                                ? 'border-violet-400/60 bg-violet-500/10'
+                                ? 'border-teal-400/60 bg-teal-500/10'
                                 : 'border-white/10 bg-white/[0.02] hover:border-white/20 hover:bg-white/[0.04]'
                             }`}
                           >
                             <span className="flex items-center gap-2 text-sm font-medium text-white">
                               <span
                                 className={`flex h-4 w-4 items-center justify-center rounded-full border ${
-                                  activo ? 'border-violet-400 bg-violet-500' : 'border-white/20'
+                                  activo ? 'border-teal-400 bg-teal-500' : 'border-white/20'
                                 }`}
                               >
                                 {activo && <Check className="h-2.5 w-2.5 text-white" />}
@@ -507,7 +527,7 @@ export default function RegisterPage() {
                   {verticalActiva !== 'estetica' && (
                     <div className="space-y-2">
                       <label htmlFor="specialty" className="flex items-center gap-2 text-sm font-medium text-slate-300">
-                        <User className="h-3.5 w-3.5 text-violet-400" />
+                        <User className="h-3.5 w-3.5 text-teal-400" />
                         {verticalActiva === 'salud' ? 'Especialidad' : 'Área de práctica'}{' '}
                         <span className="font-normal text-slate-500">(opcional)</span>
                       </label>
@@ -530,7 +550,7 @@ export default function RegisterPage() {
 
                   <div className="space-y-2">
                     <label htmlFor="slug" className="flex items-center gap-2 text-sm font-medium text-slate-300">
-                      <Globe className="h-3.5 w-3.5 text-violet-400" />
+                      <Globe className="h-3.5 w-3.5 text-teal-400" />
                       Tu URL
                     </label>
                     <div className="relative">
@@ -538,7 +558,7 @@ export default function RegisterPage() {
                         id="slug"
                         autoComplete="off"
                         spellCheck={false}
-                        placeholder="peluqueria-el-peluche"
+                        placeholder="mi-negocio"
                         className={`${inputOscuro} pr-10`}
                         {...register('slug')}
                       />
@@ -556,7 +576,7 @@ export default function RegisterPage() {
                       <span className="text-slate-500">
                         {slugNormalizado ? (
                           <>
-                            {raiz}/<span className="font-medium text-violet-300">{slugNormalizado}</span>
+                            {raiz}/<span className="font-medium text-teal-300">{slugNormalizado}</span>
                           </>
                         ) : (
                           'Solo letras, numeros y guiones. Sin tildes.'
@@ -579,7 +599,7 @@ export default function RegisterPage() {
                   <Button
                     type="button"
                     onClick={avanzarPaso}
-                    className="w-full rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 py-2.5 font-semibold text-white shadow-lg shadow-violet-500/25 transition-all hover:shadow-xl hover:shadow-violet-500/40 hover:-translate-y-0.5"
+                    className="w-full rounded-xl bg-gradient-to-r from-teal-600 to-indigo-600 py-2.5 font-semibold text-white shadow-lg shadow-teal-500/25 transition-all hover:shadow-xl hover:shadow-teal-500/40 hover:-translate-y-0.5"
                   >
                     Continuar
                     <ArrowRight className="ml-2 h-4 w-4" />
@@ -592,7 +612,7 @@ export default function RegisterPage() {
                 <div className="space-y-5 animate-entra-arriba">
                   <div className="space-y-2">
                     <label htmlFor="owner_name" className="flex items-center gap-2 text-sm font-medium text-slate-300">
-                      <User className="h-3.5 w-3.5 text-violet-400" />
+                      <User className="h-3.5 w-3.5 text-teal-400" />
                       Tu nombre
                     </label>
                     <Input
@@ -611,7 +631,7 @@ export default function RegisterPage() {
 
                   <div className="space-y-2">
                     <label htmlFor="email" className="flex items-center gap-2 text-sm font-medium text-slate-300">
-                      <Mail className="h-3.5 w-3.5 text-violet-400" />
+                      <Mail className="h-3.5 w-3.5 text-teal-400" />
                       Email
                     </label>
                     <Input
@@ -632,7 +652,7 @@ export default function RegisterPage() {
 
                   <div className="space-y-2">
                     <label htmlFor="password" className="flex items-center gap-2 text-sm font-medium text-slate-300">
-                      <Lock className="h-3.5 w-3.5 text-violet-400" />
+                      <Lock className="h-3.5 w-3.5 text-teal-400" />
                       Contrasena
                     </label>
                     <InputContrasena
@@ -674,7 +694,7 @@ export default function RegisterPage() {
 
                   <div className="space-y-2">
                     <label htmlFor="phone" className="flex items-center gap-2 text-sm font-medium text-slate-300">
-                      <Phone className="h-3.5 w-3.5 text-violet-400" />
+                      <Phone className="h-3.5 w-3.5 text-teal-400" />
                       Telefono <span className="font-normal text-slate-500">(opcional)</span>
                     </label>
                     <Input
@@ -706,7 +726,7 @@ export default function RegisterPage() {
                     <Button
                       type="button"
                       onClick={avanzarPaso}
-                      className="flex-1 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 py-2.5 font-semibold text-white shadow-lg shadow-violet-500/25 transition-all hover:shadow-xl hover:shadow-violet-500/40 hover:-translate-y-0.5"
+                      className="flex-1 rounded-xl bg-gradient-to-r from-teal-600 to-indigo-600 py-2.5 font-semibold text-white shadow-lg shadow-teal-500/25 transition-all hover:shadow-xl hover:shadow-teal-500/40 hover:-translate-y-0.5"
                     >
                       Continuar
                       <ArrowRight className="ml-2 h-4 w-4" />
@@ -720,7 +740,7 @@ export default function RegisterPage() {
                 <div className="space-y-5 animate-entra-arriba">
                   <div className="space-y-2">
                     <label htmlFor="timezone" className="flex items-center gap-2 text-sm font-medium text-slate-300">
-                      <MapPin className="h-3.5 w-3.5 text-violet-400" />
+                      <MapPin className="h-3.5 w-3.5 text-teal-400" />
                       Zona horaria
                     </label>
                     <Input
@@ -748,7 +768,7 @@ export default function RegisterPage() {
                       <input
                         id="acepta_terminos"
                         type="checkbox"
-                        className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded border-white/20 bg-white/5 accent-violet-500"
+                        className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded border-white/20 bg-white/5 accent-teal-500"
                         {...register('acepta_terminos')}
                       />
                       <span>
@@ -757,7 +777,7 @@ export default function RegisterPage() {
                           href="/terminos"
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-violet-300 underline hover:text-violet-200"
+                          className="text-teal-300 underline hover:text-teal-200"
                         >
                           Términos y Condiciones
                         </a>{' '}
@@ -766,7 +786,7 @@ export default function RegisterPage() {
                           href="/privacidad"
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-violet-300 underline hover:text-violet-200"
+                          className="text-teal-300 underline hover:text-teal-200"
                         >
                           Política de Privacidad
                         </a>
@@ -800,7 +820,7 @@ export default function RegisterPage() {
                     </Button>
                     <Button
                       type="submit"
-                      className="flex-1 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 py-2.5 font-semibold text-white shadow-lg shadow-violet-500/25 transition-all hover:shadow-xl hover:shadow-violet-500/40 hover:-translate-y-0.5"
+                      className="flex-1 rounded-xl bg-gradient-to-r from-teal-600 to-indigo-600 py-2.5 font-semibold text-white shadow-lg shadow-teal-500/25 transition-all hover:shadow-xl hover:shadow-teal-500/40 hover:-translate-y-0.5"
                       disabled={
                         altaMutation.isPending ||
                         !aceptaTerminos ||
@@ -831,7 +851,7 @@ export default function RegisterPage() {
           {/* Footer */}
           <div className="mt-5 text-center text-sm text-slate-500">
             Ya tenes cuenta?{' '}
-            <Link to="/login" className="font-medium text-violet-300 hover:text-violet-200">
+            <Link to="/login" className="font-medium text-teal-300 hover:text-teal-200">
               Entrar
             </Link>
           </div>

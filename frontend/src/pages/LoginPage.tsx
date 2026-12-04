@@ -42,7 +42,7 @@ type FormularioLogin = z.infer<typeof esquema>
  * El subdominio del que salio la persona, si la app esta montada bajo subdominios.
  *
  * **Hoy no hay subdominios**, asi que esto casi siempre devuelve cadena vacia y el
- * campo queda visible. Esta ahi para que, el dia que `peluqueria.tempus.app` exista, el
+ * campo queda visible. Esta ahi para que, el dia que `mi-negocio.tempus.app` exista, el
  * login ya sepa a que negocio se refiere sin pedirlo. Lo que **no** hace es decidir por
  * la URL a que panel ir: eso lo decide el token, y usar el subdominio para eso seria
  * confiar en algo que el cliente controla.
@@ -236,12 +236,12 @@ export default function LoginPage() {
    * ---------------------------------------------------------------------------
    */
   return (
-    <div className="relative min-h-screen overflow-x-hidden bg-[#070B1A] font-inter text-slate-100">
+    <div className="relative min-h-screen overflow-x-hidden bg-[#0B1220] font-inter text-slate-100">
       {/* Fondo: auroras de color difuminadas. Decorativo, `aria-hidden`. */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -left-32 -top-40 h-[520px] w-[520px] rounded-full bg-violet-600/25 blur-[120px] animate-flotar-lento" />
-        <div className="absolute -top-16 right-0 h-[460px] w-[460px] rounded-full bg-cyan-500/20 blur-[130px] animate-flotar-lento" />
-        <div className="absolute left-1/3 top-64 h-[420px] w-[420px] rounded-full bg-fuchsia-600/20 blur-[140px]" />
+        <div className="absolute -left-32 -top-40 h-[520px] w-[520px] rounded-full bg-teal-600/25 blur-[120px] animate-flotar-lento" />
+        <div className="absolute -top-16 right-0 h-[460px] w-[460px] rounded-full bg-emerald-600/10 blur-[130px] animate-flotar-lento" />
+        <div className="absolute left-1/3 top-64 h-[420px] w-[420px] rounded-full bg-indigo-600/20 blur-[140px]" />
       </div>
 
       <div className="relative mx-auto flex min-h-screen w-full max-w-7xl flex-col gap-10 px-6 py-10 lg:flex-row lg:items-center lg:gap-16 lg:px-8">
@@ -268,10 +268,10 @@ export default function LoginPage() {
           </div>
 
           <span
-            className="mt-8 inline-flex w-fit items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium text-violet-200 animate-entra-izq"
+            className="mt-8 inline-flex w-fit items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium text-teal-200 animate-entra-izq"
             style={{ animationDelay: '110ms' }}
           >
-            <span className="h-1.5 w-1.5 rounded-full bg-violet-400" aria-hidden="true" />
+            <span className="h-1.5 w-1.5 rounded-full bg-teal-400" aria-hidden="true" />
             Panel de administracion
           </span>
 
@@ -281,7 +281,7 @@ export default function LoginPage() {
           >
             Tu agenda,
             <br />
-            <span className="bg-gradient-to-r from-violet-400 via-fuchsia-400 to-cyan-300 bg-clip-text text-transparent">
+            <span className="bg-gradient-to-r from-teal-300 via-emerald-300 to-indigo-300 bg-clip-text text-transparent">
               siempre en orden
             </span>
           </h1>
@@ -290,7 +290,7 @@ export default function LoginPage() {
             className="mt-5 max-w-md text-base leading-relaxed text-slate-400 animate-entra-izq"
             style={{ animationDelay: '330ms' }}
           >
-            Turnos, profesionales y cobros en un solo lugar. Entra con el correo y la
+            Turnos, equipo y cobros en un solo lugar. Entra con el correo y la
             contrasena que usaste al crear tu negocio.
           </p>
 
@@ -306,15 +306,15 @@ export default function LoginPage() {
           >
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium text-slate-300">Hoy</span>
-              <span className="rounded-full bg-violet-500/20 px-2 py-0.5 text-[10px] font-medium text-violet-200">
+              <span className="rounded-full bg-teal-500/20 px-2 py-0.5 text-[10px] font-medium text-teal-200">
                 4 turnos
               </span>
             </div>
             <div className="mt-4 space-y-2.5">
               {[
-                ['09:00', 'Corte y barba', 'bg-violet-500/70'],
-                ['10:30', 'Color completo', 'bg-cyan-500/70'],
-                ['12:00', 'Perfilado', 'bg-fuchsia-500/70'],
+                ['09:00', 'Consulta clínica', 'bg-teal-500/70'],
+                ['10:30', 'Reunión con cliente', 'bg-indigo-500/70'],
+                ['12:00', 'Corte y barba', 'bg-emerald-500/70'],
               ].map(([hora, servicio, punto]) => (
                 <div key={hora} className="flex items-center gap-3">
                   <span className="w-10 shrink-0 text-[11px] tabular-nums text-slate-400">
@@ -331,7 +331,7 @@ export default function LoginPage() {
         {/* ------------------------------------------------------ columna derecha */}
         <div className="flex w-full flex-col justify-center lg:max-w-md">
           <div
-            className="w-full animate-entra-arriba rounded-2xl border border-white/10 bg-[#0B1224]/90 p-7 shadow-[0_0_60px_-20px_rgba(139,92,246,0.5)] backdrop-blur-xl sm:p-8"
+            className="w-full animate-entra-arriba rounded-2xl border border-white/10 bg-[#0C1524]/90 p-7 shadow-[0_0_60px_-20px_rgba(20,184,166,0.45)] backdrop-blur-xl sm:p-8"
             style={{ animationDelay: '180ms' }}
           >
             <h2 className="font-display text-2xl font-semibold tracking-tight text-white">
@@ -368,7 +368,7 @@ export default function LoginPage() {
                    * fondo oscuro hay que repintarlo: sin esto queda una caja
                    * blanca que rompe el tema.
                    */
-                  className="border-white/10 bg-white/5 text-white placeholder:text-slate-500 focus-visible:ring-violet-400"
+                  className="border-white/10 bg-white/5 text-white placeholder:text-slate-500 focus-visible:ring-teal-400"
                   {...register('email')}
                 />
                 {errors.email && (
@@ -384,7 +384,7 @@ export default function LoginPage() {
                   id="password"
                   autoComplete="current-password"
                   placeholder="........"
-                  className="border-white/10 bg-white/5 text-white placeholder:text-slate-500 focus-visible:ring-violet-400"
+                  className="border-white/10 bg-white/5 text-white placeholder:text-slate-500 focus-visible:ring-teal-400"
                   {...register('password')}
                 />
                 {errors.password && (
@@ -398,9 +398,9 @@ export default function LoginPage() {
                 </label>
                 <Input
                   id="business_slug"
-                  placeholder="peluqueria-el-peluche"
+                  placeholder="mi-negocio"
                   autoComplete="off"
-                  className="border-white/10 bg-white/5 text-white placeholder:text-slate-500 focus-visible:ring-violet-400"
+                  className="border-white/10 bg-white/5 text-white placeholder:text-slate-500 focus-visible:ring-teal-400"
                   {...register('business_slug')}
                 />
                 {/*
@@ -462,13 +462,13 @@ export default function LoginPage() {
               <div>
                 <Link
                   to="/forgot-password"
-                  className="text-violet-300 hover:text-violet-200"
+                  className="text-teal-300 hover:text-teal-200"
                 >
                   Olvidaste tu contrasena?
                 </Link>
               </div>
               <div>
-                <Link to="/register" className="text-violet-300 hover:text-violet-200">
+                <Link to="/register" className="text-teal-300 hover:text-teal-200">
                   No tenes negocio? Crear uno
                 </Link>
               </div>
