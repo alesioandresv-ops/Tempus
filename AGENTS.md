@@ -21,7 +21,7 @@ Instrucciones compactas para trabajar en este repositorio. Solo información esp
 - **Ejecutar API**: `cd backend && python -m uvicorn app.main:app --reload` (local). Detrás de proxy usar `--forwarded-allow-ips='<ip-del-proxy>'` (el rate limiting usa `request.client.host`, no lee cabeceras de IP confiables por defecto).
 - **Lint/formato**: `cd backend && python -m ruff format --check . && python -m ruff check .` (CI los ejecuta).
 - **Typecheck (gate crítico)**: `cd backend && python -m mypy app/core app/modules/auth` (el chequeo completo de `app tests` falla actualmente; CI solo revisa paths críticos).
-- **Tests**: `cd backend && python -m pytest`. El working tree reportó 2179 tests recolectados el 2026-12-15 con `python -m pytest --collect-only -q`; es un conteo, no un resultado de tests pasados. Necesita Postgres para integration/tenancy/concurrency; usa `scripts/preparar_base_test.py` o define `TEST_DATABASE_URL` y `DATABASE_MIGRATION_URL`. Marcadores: `unit`, `integration`, `concurrency`, `tenancy`, `slow`. Excluir slow con `-m 'not slow'`.
+- **Tests**: `cd backend && python -m pytest` (2179 recolectados al momento, medidos con `pytest --collect-only -q` el 2026-12-15; es conteo de colección, no resultado de corrida pasada). Necesita Postgres para integration/tenancy/concurrency; usa `scripts/preparar_base_test.py` o define `TEST_DATABASE_URL` y `DATABASE_MIGRATION_URL`. Marcadores: `unit`, `integration`, `concurrency`, `tenancy`, `slow`. Excluir slow con `-m 'not slow'`.
 - **Frontend**: `cd frontend && npm install && npm run dev` (Vite) / `npm run build` (CI lo ejecuta en `deploy-check`). Ver sección de quirks más abajo.
 
 ## Trampas de tests y configuración (a preservar)

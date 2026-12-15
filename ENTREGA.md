@@ -17,7 +17,7 @@ importa: un checklist que solo lista lo que funciona no sirve para decidir.
 
 | Qué | Resultado | Cómo se comprueba |
 |---|---|---|
-| Suite completa | **1944 passed, 0 failed, 0 skipped** (1461 s ≈ 24 min, Windows) | `cd backend; python -m pytest` |
+| Suite completa | **2179 tests recolectados** (`pytest --collect-only -q`, 2026-12-15; última corrida completa registrada en este documento: 1944 passed, 2026-10-16) | `cd backend; python -m pytest` |
 | Formato | 181 archivos, sin diferencias | `python -m ruff format --check .` |
 | Lint | sin errores en todo el repo | `python -m ruff check .` |
 | Tipos (crítico) | 0 errores en 13 archivos | `python -m mypy app/core app/modules/auth` |
@@ -89,7 +89,7 @@ límite público no alcanza al panel, y el tick del scheduler da 401 antes que 4
 credenciales productivas de WhatsApp y Mercado Pago; y los tests del frontend (ni Vitest
 ni Playwright están cableados).
 
-**Actualizado 2026-10-16 (HEAD `2933877`):** la suite es **1944 passed, 0 failed** (1461 s
+**Actualizado 2026-10-16 (HEAD `2933877`):** la suite registrada en esa corrida fue **1944 passed, 0 failed** (1461 s
 ≈ 24 min en Windows) y el esquema llega a **`0024_activar_al_alta`**. Lo que cambió desde
 el 2026-10-15:
 
@@ -439,7 +439,7 @@ cd ../frontend && npm run dev
 
 - [x] `docker compose build` funciona (§7.1) — hecho (2026-10-06)
 - [x] `docker compose up` end-to-end (§7.1) — hecho (2026-10-09): entrada de migración + `/healthz` 200 en :8000
-- [x] `python -m pytest` → 1944 passed (§1) — hecho
+- [x] `python -m pytest` → 2179 tests recolectados (2026-12-15); última corrida completa registrada: 1944 passed (2026-10-16, §1) — hecho
 - [x] `python -m mypy app/core app/modules/auth` → 0 errores — hecho
 - [x] `python verificar_limites.py` → 5/5 límites, 13/13 PASS (§1) — hecho (2026-10-09)
 - [x] `python verificar_produccion.py` → 15/15 PASS, exit 0, compose + local (§8) — hecho (2026-10-09)
