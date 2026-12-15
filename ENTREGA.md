@@ -6,6 +6,11 @@ Este documento es el checklist de lo que está verificado, cómo se verifica, y 
 la misma precisión— lo que **no** está verificado. La segunda parte es la que
 importa: un checklist que solo lista lo que funciona no sirve para decidir.
 
+> Los resultados de suite de este documento corresponden a la verificación de
+> release registrada el 2026-10-16. El conteo más reciente informado para el
+> working tree (2026-12-15) es **2.179 tests recolectados**, no una corrida
+> completa ni un conteo de tests aprobados.
+
 ---
 
 ## 1. Verificado en esta máquina

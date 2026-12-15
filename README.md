@@ -13,6 +13,11 @@ opcionales, no un producto separado. Ver
 > verificados contra PostgreSQL real; la suite completa y el checklist de la
 > entrega viven en [`ENTREGA.md`](ENTREGA.md#entrega--tempus-v100-rc1).
 >
+> El conteo más reciente informado para el working tree (2026-12-15) es de
+> **2.179 tests recolectados** (`python -m pytest --collect-only -q`). Es un
+> conteo, no una confirmación de que todos hayan pasado; la cobertura actual no
+> está verificada con una corrida completa y limpia.
+>
 > El alta es **autoservicio**: el negocio nace publicable con **30 días de mes gratis**.
 > Vencido el plazo sin plan Pro deja de aceptar reservas online y el panel pasa a solo
 > lectura (HTTP 402) hasta que active el pago (ver
@@ -166,8 +171,9 @@ servidor arriba.
 ```bash
 cd backend
 
-# 1. La suite completa. 1944 tests (en Windows, 1461 s ~ 24 min por los tests
-#    marcados `slow`; en CI corre mucho mas rapido).
+# 1. La suite completa. El working tree reportó 2179 tests recolectados el
+#    2026-12-15 (`python -m pytest --collect-only -q`); esto no significa que
+#    todos hayan pasado. Para ejecutar la suite completa:
 python -m pytest
 
 # 2. Los tipos de lo critico: seguridad y auth limpios.
